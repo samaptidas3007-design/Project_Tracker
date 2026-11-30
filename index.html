@@ -88,10 +88,16 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 table.au{border-collapse:collapse;width:100%;font-size:13px}
 table.au th,table.au td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
 table.au th{position:sticky;top:0;background:var(--soft-done)}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 @media (max-width:640px){h1{font-size:24px}.stat b{font-size:28px}.count{margin-left:0;width:100%}}
+.subbar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--bg);display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px 16px;z-index:40}
+.subbar[hidden]{display:none}
+.subbar .btn{background:transparent;color:var(--bg);border-color:var(--bg)}
+.subbar .btn.primary{background:var(--g-bg);border-color:var(--g-bg);color:#fff}
+tr.dirty td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
+body{padding-bottom:70px}
 </style>
 </head>
 <body>
@@ -144,6 +150,11 @@ table.au th{position:sticky;top:0;background:var(--soft-done)}
   <p class="note" id="note"></p>
 </div>
 
+<div class="subbar" id="subbar" hidden>
+  <span id="subText"></span>
+  <button class="btn" id="discardBtn">Discard changes</button>
+  <button class="btn primary" id="submitBtn">Submit changes</button>
+</div>
 <dialog id="impDlg" class="narrow" aria-labelledby="impTitle">
   <div class="dlg">
     <h2 id="impTitle">Import Excel</h2>
@@ -180,14 +191,14 @@ table.au th{position:sticky;top:0;background:var(--soft-done)}
   var ADMIN_EMAIL='samapti.das3007@gmail.com';
   // ================================================
 
-  var STATUSES=['TBS','Dev WIP','TCO WIP','BA Validation WIP','Feedback WIP','Awaiting BA sign-off','BU Live'];
-  var FLOW=STATUSES.slice(1);
+  var STATUSES=['TBS','Dev WIP','TCO WIP','BA Validation WIP','Feedback WIP','Awaiting BA sign-off','BU Live WIP','BU Live'];
+  var WIP=['Dev WIP','TCO WIP','BA Validation WIP','Feedback WIP','Awaiting BA sign-off','BU Live WIP'];
   var STAGES=[{k:'dev',label:'Development'},{k:'tco',label:'TCO'},{k:'ba',label:'BA validation'},{k:'fb',label:'Feedback implementation'},{k:'so',label:'BA sign-off'},{k:'live',label:'BU live'}];
-  var COLORS={'BU Live':'#0f6b57','Awaiting BA sign-off':'#2f8f78','Feedback WIP':'#6aae9a','BA Validation WIP':'#d9b25a','TCO WIP':'#c98a1b','Dev WIP':'#b3682a','TBS':'#9aa7a1'};
+  var COLORS={'BU Live':'#0f6b57','BU Live WIP':'#3f9e86','Awaiting BA sign-off':'#2f8f78','Feedback WIP':'#6aae9a','BA Validation WIP':'#d9b25a','TCO WIP':'#c98a1b','Dev WIP':'#b3682a','TBS':'#9aa7a1'};
   var FIELD_LABEL={sl:'Sl No',model:'Model Name',status:'Status',tcoPlanned:'TCO Planned date',tcoActual:'TCO Actual Date',livePlanned:'BU Live Planned date',liveActual:'BU Live actual date',openFeedback:'Open Feedback count',comment:'Comment'};
   var IMPORT_FIELDS=['sl','model','status','tcoPlanned','tcoActual','livePlanned','liveActual','openFeedback','comment'];
 
-  var db=null,auth=null,user=null,reports=[],loaded=false,pendingRender=false,pendingImport=null;
+  var db=null,auth=null,user=null,reports=[],loaded=false,pendingRender=false,pendingImport=null,drafts={};
   var filt={q:'',model:'',status:'',late:false};
 
   function $(id){return document.getElementById(id)}
@@ -205,35 +216,75 @@ table.au th{position:sticky;top:0;background:var(--soft-done)}
   function canEdit(){return !!user}
   function isAdmin(){return !!(user&&user.email&&user.email.toLowerCase()===ADMIN_EMAIL.toLowerCase())}
 
-  // ---------- status rules (colour rule lives in stageClass; change it here later) ----------
-  function status(r){return r.status||'TBS'}
-  function idxOf(st){return FLOW.indexOf(st)}
-  function pct(r){return Math.round((idxOf(status(r))+1)/STAGES.length*100)}
-  function stageClass(li,i){if(li<0)return 's-tbs';if(i<=li)return 's-done';if(i===li+1)return 's-wip';return 's-tbs'}
+  // ---------- status rules ----------
+  // Colour rule: the WIP stage is amber, earlier stages are green (stored as 1), later stages are blue.
+  // "BU Live" = all six green. "TBS" = all six blue. Change the rule in stageStates() only.
+  function savedVal(r,f){return f==='status'?(r.status||'TBS'):(r[f]==null?'':String(r[f]))}
+  function val(r,f){var d=drafts[r.id];return d&&(f in d)?d[f]:savedVal(r,f)}
+  function status(r){return val(r,'status')}
+  function stageStates(st){
+    if(st==='BU Live')return STAGES.map(function(){return 'done'});
+    var w=WIP.indexOf(st);
+    return STAGES.map(function(x,i){return w<0?'tbs':(i<w?'done':(i===w?'wip':'tbs'))});
+  }
+  function stageFlags(st){var o={};stageStates(st).forEach(function(x,i){o[STAGES[i].k]=x==='done'?1:0});return o}
+  function pctOf(st){return Math.round(stageStates(st).filter(function(x){return x==='done'}).length/STAGES.length*100)}
+  function pct(r){return pctOf(status(r))}
   function flags(r){
-    var out=[],li=idxOf(status(r));
-    var tcoDone=!!r.tcoActual||li>=1,liveDone=!!r.liveActual||li>=5;
+    var out=[],ss=stageStates(status(r));
+    var tcoDone=!!val(r,'tcoActual')||ss[1]==='done',liveDone=!!val(r,'liveActual')||ss[5]==='done';
     if(!tcoDone&&r.tcoPlanned){var d=diff(TODAY,r.tcoPlanned);if(d>0)out.push({lvl:'late',txt:'TCO '+d+'d late'})}
     if(!liveDone&&r.livePlanned){var e=diff(TODAY,r.livePlanned);if(e>0)out.push({lvl:'late',txt:'Go-live '+e+'d late'});else if(e>=-3)out.push({lvl:'soon',txt:e===0?'Go-live due today':'Go-live in '+(-e)+'d'})}
     return out;
   }
+  function flagHtml(r){return flags(r).map(function(x){return '<div class="risk '+x.lvl+'">'+esc(x.txt)+'</div>'}).join('')}
   function isLate(r){return flags(r).some(function(x){return x.lvl==='late'})}
 
-  // ---------- editing with audit trail ----------
-  function editField(id,field,val){
-    if(!user||!db)return;
+  // ---------- drafts and submit ----------
+  function setDraft(id,f,v){
     var r=reports.find(function(x){return x.id===id});if(!r)return;
-    var old=r[field]==null?'':String(r[field]);
-    if(val===old)return;
-    var ts=firebase.firestore.FieldValue.serverTimestamp(),by=user.email;
-    var upd={};upd[field]=val;upd.modifiedBy=by;upd.modifiedAt=ts;upd.lastField=field;
-    var batch=db.batch();
-    batch.update(db.collection('reports').doc(id),upd);
-    batch.set(db.collection('audit').doc(),{reportId:id,reportName:r.name,field:FIELD_LABEL[field]||field,oldValue:old,newValue:val,modifiedBy:by,modifiedAt:ts,action:'edit'});
-    batch.commit().then(function(){toast('Saved')}).catch(function(e){
-      toast(e&&e.code==='permission-denied'?'You do not have permission to edit':'Could not save. Try again.');
-      renderTable();
+    var d=drafts[id]||(drafts[id]={});
+    if(v===savedVal(r,f))delete d[f];else d[f]=v;
+    if(!Object.keys(d).length)delete drafts[id];
+  }
+  function draftCounts(){var n=0,m=0;Object.keys(drafts).forEach(function(id){m++;n+=Object.keys(drafts[id]).length});return {n:n,m:m}}
+  function updateBar(){var c=draftCounts();$('subbar').hidden=!c.n;$('subText').textContent=c.n+' unsaved change'+(c.n===1?'':'s')+' in '+c.m+' report'+(c.m===1?'':'s')+'. Nothing is saved until you submit.'}
+  function updateRowView(id){
+    var r=reports.find(function(x){return x.id===id});if(!r)return;
+    var rows=$('rows').children;
+    for(var i=0;i<rows.length;i++){
+      if(rows[i].getAttribute('data-rid')!==id)continue;
+      var tr=rows[i],ss=stageStates(status(r)),cells=tr.querySelectorAll('td.stg');
+      for(var j=0;j<cells.length;j++){cells[j].className='stg s-'+(ss[j]==='done'?'done':ss[j]==='wip'?'wip':'tbs');cells[j].title=stageTitle(STAGES[j],ss[j])}
+      tr.querySelector('.pctc').textContent=pct(r)+'%';
+      tr.querySelector('.flagc').innerHTML=flagHtml(r);
+      tr.classList.toggle('dirty',!!drafts[id]);
+      break;
+    }
+  }
+  function discard(){drafts={};renderAll()}
+  function submitChanges(){
+    if(!user||!db)return;
+    var ids=Object.keys(drafts);if(!ids.length)return;
+    var ts=firebase.firestore.FieldValue.serverTimestamp(),by=user.email,sid='s'+Date.now(),ops=[],total=0;
+    ids.forEach(function(id){
+      var r=reports.find(function(x){return x.id===id});if(!r)return;
+      var d=drafts[id],fields=Object.keys(d),upd={};
+      fields.forEach(function(f){
+        upd[f]=d[f];total++;
+        var a={reportId:id,reportName:r.name,field:FIELD_LABEL[f]||f,oldValue:savedVal(r,f),newValue:d[f],modifiedBy:by,modifiedAt:ts,action:'edit',submissionId:sid};
+        ops.push(function(b){b.set(db.collection('audit').doc(),a)});
+      });
+      if('status' in d)upd.stages=stageFlags(d.status);
+      upd.modifiedBy=by;upd.modifiedAt=ts;upd.lastField=fields.join(', ');
+      ops.push(function(b){b.update(db.collection('reports').doc(id),upd)});
     });
+    $('submitBtn').disabled=true;
+    var p=Promise.resolve();
+    for(var i=0;i<ops.length;i+=400){(function(chunk){p=p.then(function(){var b=db.batch();chunk.forEach(function(f){f(b)});return b.commit()})})(ops.slice(i,i+400))}
+    p.then(function(){drafts={};toast('Submitted '+total+' change'+(total===1?'':'s'));renderAll()})
+     .catch(function(e){toast(e&&e.code==='permission-denied'?'You do not have permission to submit':'Could not submit. Your changes are still here. Try again.')})
+     .then(function(){$('submitBtn').disabled=false});
   }
 
   // ---------- render ----------
@@ -249,7 +300,7 @@ table.au th{position:sticky;top:0;background:var(--soft-done)}
   function renderStats(){
     var total=reports.length;
     var live=reports.filter(function(r){return status(r)==='BU Live'}).length;
-    var tbs=reports.filter(function(r){return idxOf(status(r))<0}).length;
+    var tbs=reports.filter(function(r){return status(r)==='TBS'||STATUSES.indexOf(status(r))<0}).length;
     var prog=total-live-tbs,late=reports.filter(isLate).length;
     var avg=total?Math.round(reports.reduce(function(a,r){return a+pct(r)},0)/total):0;
     function s(n,l,c){return '<div class="stat '+(c||'')+'"><b>'+n+'</b><span>'+l+'</span></div>'}
@@ -267,29 +318,29 @@ table.au th{position:sticky;top:0;background:var(--soft-done)}
     $('fModel').innerHTML='<option value="">All models</option>'+models.map(function(x){return '<option'+(x===filt.model?' selected':'')+' value="'+esc(x)+'">'+esc(x)+'</option>'}).join('');
     $('fStatus').innerHTML='<option value="">All statuses</option>'+STATUSES.map(function(x){return '<option'+(x===filt.status?' selected':'')+' value="'+esc(x)+'">'+esc(x)+'</option>'}).join('');
   }
+  function stageTitle(st,c){return st.label+': '+(c==='done'?'Completed':c==='wip'?'WIP':'TBS')}
   function dateCell(r,f,e){
-    if(e)return '<td class="c"><input type="date" class="cin" data-id="'+esc(r.id)+'" data-f="'+f+'" value="'+esc(r[f]||'')+'" aria-label="'+esc(FIELD_LABEL[f])+' for '+esc(r.name)+'"></td>';
+    if(e)return '<td class="c"><input type="date" class="cin" data-id="'+esc(r.id)+'" data-f="'+f+'" value="'+esc(val(r,f))+'" aria-label="'+esc(FIELD_LABEL[f])+' for '+esc(r.name)+'"></td>';
     return '<td class="c">'+esc(fmtDash(r[f]))+'</td>';
   }
   function renderTable(){
     pendingRender=false;
     var list=filtered(),e=canEdit(),html='';
     list.forEach(function(r){
-      var st=status(r),li=idxOf(st),id=esc(r.id);
-      var cells=STAGES.map(function(s,i){var c=stageClass(li,i);return '<td class="stg '+c+'" title="'+esc(s.label)+': '+(c==='s-done'?'Completed':c==='s-wip'?'WIP':'TBS')+'"></td>'}).join('');
+      var st=status(r),ss=stageStates(st),id=esc(r.id);
+      var cells=ss.map(function(c,i){return '<td class="stg s-'+(c==='done'?'done':c==='wip'?'wip':'tbs')+'" title="'+esc(stageTitle(STAGES[i],c))+'"></td>'}).join('');
       var stCell;
       if(e){
         var opts=STATUSES.slice();if(opts.indexOf(st)<0)opts.push(st);
         stCell='<select class="cin" data-id="'+id+'" data-f="status" aria-label="Status for '+esc(r.name)+'">'+opts.map(function(o){return '<option'+(o===st?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select>';
       }else stCell=esc(st);
-      var cmt=e?'<input type="text" class="cin" maxlength="500" data-id="'+id+'" data-f="comment" value="'+esc(r.comment||'')+'" aria-label="Comment for '+esc(r.name)+'">':esc(r.comment||'');
+      var cmt=e?'<input type="text" class="cin" maxlength="500" data-id="'+id+'" data-f="comment" value="'+esc(val(r,'comment'))+'" aria-label="Comment for '+esc(r.name)+'">':esc(r.comment||'');
       var last=r.modifiedAt?'<div>'+esc(fmtTs(r.modifiedAt))+'</div><div class="small">'+esc((r.modifiedBy||'').split('@')[0])+'</div>':'';
-      var fl=flags(r).map(function(x){return '<div class="risk '+x.lvl+'">'+esc(x.txt)+'</div>'}).join('');
-      html+='<tr><td class="c">'+esc(r.sl)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.model||'')+'</td>'+cells+
-        '<td class="c">'+pct(r)+'%</td><td>'+stCell+'</td>'+
+      html+='<tr data-rid="'+id+'"'+(drafts[r.id]?' class="dirty"':'')+'><td class="c">'+esc(r.sl)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.model||'')+'</td>'+cells+
+        '<td class="c pctc">'+pct(r)+'%</td><td>'+stCell+'</td>'+
         '<td class="c">'+esc(fmtDash(r.tcoPlanned))+'</td>'+dateCell(r,'tcoActual',e)+
         '<td class="c">'+esc(fmtDash(r.livePlanned))+'</td>'+dateCell(r,'liveActual',e)+
-        '<td class="c">'+(+r.openFeedback||'')+'</td><td>'+cmt+'</td><td>'+last+'</td><td>'+fl+'</td></tr>';
+        '<td class="c">'+(+r.openFeedback||'')+'</td><td>'+cmt+'</td><td>'+last+'</td><td class="flagc">'+flagHtml(r)+'</td></tr>';
     });
     $('rows').innerHTML=html;
     var msg=$('msg');
@@ -299,11 +350,11 @@ table.au th{position:sticky;top:0;background:var(--soft-done)}
     else msg.style.display='none';
     $('count').textContent=loaded?('Showing '+list.length+' of '+reports.length):'';
   }
-  function renderAll(){renderStats();renderFilters();renderTable()}
+  function renderAll(){renderStats();renderFilters();renderTable();updateBar()}
   function setAuthUi(){
     $('authBtn').textContent=user?'Sign out ('+(user.email||'')+')':'Sign in with Google';
     $('importBtn').hidden=!isAdmin();$('auditBtn').hidden=!isAdmin();
-    $('note').textContent=user?'Change Status, TCO Actual Date, BU Live actual date or Comment directly in the table. Every change is saved with your email and the time.':'Anyone with this link can view. Sign in with Google to update Status, dates and comments.';
+    $('note').textContent=user?'Change Status, TCO Actual Date, BU Live actual date or Comment, then click Submit changes to save them. Each submitted change is recorded with your email and the time.':'Anyone with this link can view. Sign in with Google to update Status, dates and comments.';
   }
 
   // ---------- export ----------
@@ -324,9 +375,9 @@ table.au th{position:sticky;top:0;background:var(--soft-done)}
     if(!window.XLSX){toast('Excel writer did not load. Reload and try again.');return}
     var rows=[['Sl No','Report Name','Model Name','Development','TCO','BA validation','Feedback Implementation','BA Sign-off','BU Live','Completion %','Status','TCO Planned date','TCO Actual Date','BU Live Planned date','BU Live actual date','Open Feedback count','Comment']];
     reports.slice().sort(function(a,b){return (+a.sl||0)-(+b.sl||0)}).forEach(function(r){
-      var li=idxOf(status(r));
-      var st=STAGES.map(function(s,i){return i<=li?1:(i===0&&li<0?0:'')});
-      rows.push([r.sl,r.name,r.model||''].concat(st,[pct(r)/100,status(r),fmtDash(r.tcoPlanned),fmtDash(r.tcoActual),fmtDash(r.livePlanned),fmtDash(r.liveActual),r.openFeedback||'',r.comment||'']));
+      var sv=r.status||'TBS',ss=stageStates(sv);
+      var st=ss.map(function(x,i){return x==='done'?1:(i===0&&sv==='TBS'?0:'')});
+      rows.push([r.sl,r.name,r.model||''].concat(st,[pctOf(sv)/100,sv,fmtDash(r.tcoPlanned),fmtDash(r.tcoActual),fmtDash(r.livePlanned),fmtDash(r.liveActual),r.openFeedback||'',r.comment||'']));
     });
     try{writeXlsx('report-delivery-tracker.xlsx','Delivery tracker',rows,[6,18,18,12,6,14,22,12,9,12,22,16,16,18,18,18,30],'J');toast('Export ready')}catch(err){toast('Could not export')}
   }
@@ -366,24 +417,26 @@ table.au th{position:sticky;top:0;background:var(--soft-done)}
           var name=String(g(row,'reportname')||'').trim();if(!name)return;
           var ex=reports.find(function(x){return String(x.name).trim().toLowerCase()===name.toLowerCase()});
           var ticks=['development','tco','bavalidation','feedbackimplementation','basignoff','bulive'].map(function(k){return truthy(g(row,k))});
-          var last=-1;ticks.forEach(function(t,j){if(t)last=j});
-          var st=normStatus(g(row,'status'))||(last<0?'TBS':FLOW[last]);
+          var c=0;ticks.forEach(function(t){if(t)c++});
+          var st=normStatus(g(row,'status'))||(c<=0?'TBS':c>=6?'BU Live':WIP[c]);
           var nd={sl:parseInt(g(row,'slno'),10)||(ex?ex.sl:++maxSl),name:name,model:String(g(row,'modelname')||'').trim(),status:st,
             tcoPlanned:toIso(g(row,'tcoplanneddate')),tcoActual:toIso(g(row,'tcoactualdate')),
             livePlanned:toIso(g(row,'buliveplanneddate')),liveActual:toIso(g(row,'buliveactualdate')),
             openFeedback:parseInt(g(row,'openfeedbackcount'),10)||0,comment:String(g(row,'comment')||'').trim()};
           var changes=[];
           if(ex){IMPORT_FIELDS.forEach(function(f){var a=ex[f]==null?'':String(ex[f]),b=String(nd[f]);if(a!==b&&!(f==='openFeedback'&&a===''&&b==='0'))changes.push({field:f,oldValue:a,newValue:b})})}
-          jobs.push({id:ex?ex.id:'r'+Date.now()+'_'+n,isNew:!ex,data:nd,changes:changes});
+          var fl=stageFlags(st);
+          var stagesOk=ex&&ex.stages&&STAGES.every(function(x){return ex.stages[x.k]===fl[x.k]});
+          jobs.push({id:ex?ex.id:'r'+Date.now()+'_'+n,isNew:!ex,data:nd,changes:changes,stages:fl,write:!ex||changes.length>0||!stagesOk});
         });
         if(!jobs.length){toast('No reports found in the file');return}
         var nNew=jobs.filter(function(j){return j.isNew}).length;
         var nChg=jobs.filter(function(j){return !j.isNew&&j.changes.length}).length;
         var nFields=jobs.reduce(function(a,j){return a+j.changes.length},0);
-        var nSame=jobs.length-nNew-nChg;
+        var nSame=jobs.filter(function(j){return !j.write}).length;var nRef=jobs.filter(function(j){return !j.isNew&&!j.changes.length&&j.write}).length;
         pendingImport=jobs;
-        $('impBody').innerHTML='<p>'+jobs.length+' reports found in the file.</p><ul><li>'+nNew+' new</li><li>'+nChg+' existing with changes ('+nFields+' field changes)</li><li>'+nSame+' unchanged</li></ul><p class="small">Values in the file replace anything edited on this page for the same fields. Each change is recorded in the audit trail.</p>';
-        $('impGo').disabled=(nNew+nChg)===0;
+        $('impBody').innerHTML='<p>'+jobs.length+' reports found in the file.</p><ul><li>'+nNew+' new</li><li>'+nChg+' existing with changes ('+nFields+' field changes)</li><li>'+nSame+' unchanged</li>'+(nRef?'<li>'+nRef+' need their stage cells (1 or 0) refreshed</li>':'')+'</ul><p class="small">Values in the file replace anything edited on this page for the same fields. Each change is recorded in the audit trail.</p>';
+        $('impGo').disabled=(nNew+nChg+nRef)===0;
         $('impDlg').showModal();
       }catch(err){toast('Could not read this file')}
     };
@@ -393,9 +446,9 @@ table.au th{position:sticky;top:0;background:var(--soft-done)}
     var jobs=pendingImport;if(!jobs||!isAdmin())return;
     var ts=firebase.firestore.FieldValue.serverTimestamp(),by=user.email,ops=[];
     jobs.forEach(function(j){
-      if(!j.isNew&&!j.changes.length)return;
+      if(!j.write)return;
       var d={};Object.keys(j.data).forEach(function(k){d[k]=j.data[k]});
-      d.modifiedBy=by;d.modifiedAt=ts;d.lastField='import';
+      d.stages=j.stages;d.modifiedBy=by;d.modifiedAt=ts;d.lastField='import';
       var ref=db.collection('reports').doc(j.id);
       ops.push(function(b){b.set(ref,d,{merge:true})});
       var base={reportId:j.id,reportName:j.data.name,modifiedBy:by,modifiedAt:ts,action:'import'};
@@ -429,10 +482,20 @@ table.au th{position:sticky;top:0;background:var(--soft-done)}
   }
 
   // ---------- events ----------
-  document.addEventListener('change',function(e){
+  function onField(e){
     var t=e.target;
-    if(t&&t.classList&&t.classList.contains('cin')&&t.getAttribute('data-f'))editField(t.getAttribute('data-id'),t.getAttribute('data-f'),t.value);
-  });
+    if(!t||!t.classList||!t.classList.contains('cin')||!t.getAttribute('data-f'))return;
+    var id=t.getAttribute('data-id'),f=t.getAttribute('data-f');
+    setDraft(id,f,t.value);
+    if(f!=='comment'){updateRowView(id);renderStats()}
+    else{var rows=$('rows').children;for(var i=0;i<rows.length;i++){if(rows[i].getAttribute('data-rid')===id){rows[i].classList.toggle('dirty',!!drafts[id]);break}}}
+    updateBar();
+  }
+  document.addEventListener('change',onField);
+  document.addEventListener('input',function(e){if(e.target&&e.target.getAttribute&&e.target.getAttribute('data-f')==='comment')onField(e)});
+  window.addEventListener('beforeunload',function(e){if(draftCounts().n){e.preventDefault();e.returnValue=''}});
+  $('submitBtn').addEventListener('click',submitChanges);
+  $('discardBtn').addEventListener('click',discard);
   document.addEventListener('focusout',function(e){
     if(pendingRender&&e.target&&e.target.classList&&e.target.classList.contains('cin'))setTimeout(renderTable,0);
   });
@@ -465,7 +528,7 @@ table.au th{position:sticky;top:0;background:var(--soft-done)}
   try{
     firebase.initializeApp(FIREBASE_CONFIG);
     db=firebase.firestore();auth=firebase.auth();
-    auth.onAuthStateChanged(function(u){user=u;setAuthUi();renderAll()});
+    auth.onAuthStateChanged(function(u){user=u;if(!u)drafts={};setAuthUi();renderAll()});
     db.collection('reports').onSnapshot(function(snap){
       clearTimeout(timer);loaded=true;
       reports=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x}).sort(function(a,b){return (+a.sl||0)-(+b.sl||0)});
