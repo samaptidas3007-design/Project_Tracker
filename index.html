@@ -36,6 +36,7 @@ h1{font-size:30px;line-height:1.1;margin:0 0 6px;font-weight:700;letter-spacing:
 button{font:inherit;color:inherit}
 .btn{border:1px solid var(--line);background:var(--surface);padding:9px 16px;border-radius:8px;cursor:pointer;font-weight:600}
 .btn:hover{border-color:var(--ink)}
+a.btn{text-decoration:none;color:inherit;display:inline-block}
 .btn.primary{background:var(--done);border-color:var(--done);color:var(--done-ink)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 :focus-visible{outline:2px solid var(--done);outline-offset:2px}
@@ -108,6 +109,7 @@ body{padding-bottom:70px}
       <p class="sub" id="today"></p>
     </div>
     <div class="actions">
+      <a class="btn" id="fbLink" href="feedback.html">Feedback Tracker</a>
       <button class="btn" id="authBtn">Sign in with Google</button>
       <button class="btn primary" id="importBtn" hidden>Import Excel</button>
       <input type="file" id="importFile" accept=".xlsx,.xls,.csv" hidden>
@@ -182,7 +184,7 @@ body{padding-bottom:70px}
 (function(){
   // ====== PASTE YOUR FIREBASE SETTINGS HERE ======
   var FIREBASE_CONFIG={
-    apiKey:"AIzaSyARbrIe254yD39gKOfGZ-63NGpv9Oxe-M0",
+     apiKey:"AIzaSyARbrIe254yD39gKOfGZ-63NGpv9Oxe-M0",
     authDomain:"project-tracker-5b55d.firebaseapp.com",
     projectId:"project-tracker-5b55d",
     appId:"1:761777463907:web:6017a52ddcbe0e7cfa0e56"
