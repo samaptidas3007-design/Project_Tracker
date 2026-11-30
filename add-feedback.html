@@ -65,9 +65,16 @@ textarea.cin{width:290px;min-height:56px;resize:vertical}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 @media (max-width:640px){h1{font-size:24px}}
+#loginGate{min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center}
+#loginGate .box{max-width:420px}
+#loginGate h1{margin-bottom:10px}
+#loginGate p{margin:0 0 20px}
+#loginGate[hidden],#loginGate [hidden]{display:none!important}
+body.locked .wrap,body.locked .subbar{display:none}
 </style>
 </head>
-<body>
+<body class="locked">
+<div id="loginGate"><div class="box"><h1>Add feedback</h1><p class="sub" id="lockMsg">Checking sign-in…</p><button class="btn primary" id="lockBtn" hidden>Sign in with Google</button></div></div>
 <div class="wrap">
   <header>
     <div>
@@ -115,7 +122,7 @@ textarea.cin{width:290px;min-height:56px;resize:vertical}
 (function(){
   // ====== PASTE YOUR FIREBASE SETTINGS HERE (same values as in index.html) ======
   var FIREBASE_CONFIG={
-    apiKey:"AIzaSyARbrIe254yD39gKOfGZ-63NGpv9Oxe-M0",
+     apiKey:"AIzaSyARbrIe254yD39gKOfGZ-63NGpv9Oxe-M0",
     authDomain:"project-tracker-5b55d.firebaseapp.com",
     projectId:"project-tracker-5b55d",
     appId:"1:761777463907:web:6017a52ddcbe0e7cfa0e56"
@@ -277,23 +284,38 @@ textarea.cin{width:290px;min-height:56px;resize:vertical}
   // ---------- connect ----------
   var CONFIGURED=FIREBASE_CONFIG.apiKey&&FIREBASE_CONFIG.apiKey.indexOf('PASTE')!==0&&window.firebase;
   if(!CONFIGURED){
+    document.body.classList.remove('locked');$('loginGate').hidden=true;
     $('authBtn').hidden=true;$('gate').hidden=false;
     $('gate').innerHTML='<b>Database not connected yet</b><p>Paste your Firebase settings into FIREBASE_CONFIG at the top of the script in this file, then reload.</p>';
     return;
   }
-  try{
-    firebase.initializeApp(FIREBASE_CONFIG);
-    db=firebase.firestore();auth=firebase.auth();
-    auth.onAuthStateChanged(function(u){user=u;if(u)logSignIn(u);showState()});
-    db.collection('feedback').onSnapshot(function(snap){
+  // ---------- sign-in required: nothing is shown or loaded until the person signs in ----------
+  var unsubs=[];
+  function listen(q,ok,err){unsubs.push(q.onSnapshot(ok,err))}
+  function stopListeners(){unsubs.forEach(function(u){try{u()}catch(e){}});unsubs=[]}
+  function lock(){document.body.classList.add('locked');$('loginGate').hidden=false;$('lockMsg').textContent='Sign in with your Google account to continue.';$('lockBtn').hidden=false}
+  function unlock(){document.body.classList.remove('locked');$('loginGate').hidden=true}
+  function startListeners(){
+    stopListeners();
+    listen(db.collection('feedback'),function(snap){
       items=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});
       renderLists();
     },function(){});
-    db.collection('reports').onSnapshot(function(snap){
+    listen(db.collection('reports'),function(snap){
       reportNames=snap.docs.map(function(d){var x=d.data();return {sl:+x.sl||0,name:x.name}}).filter(function(x){return x.name}).sort(function(a,b){return a.sl-b.sl}).map(function(x){return x.name});
       refreshReportOptions();
     },function(){});
-  }catch(err){toast('Could not connect. Check the Firebase settings in this file.')}
+  }
+  try{
+    firebase.initializeApp(FIREBASE_CONFIG);
+    db=firebase.firestore();auth=firebase.auth();
+    auth.onAuthStateChanged(function(u){
+      user=u;
+      if(u){unlock();logSignIn(u);startListeners()}
+      else{stopListeners();items=[];reportNames=[];lock()}
+      showState();
+    });
+  }catch(err){$('lockMsg').textContent='Could not connect. Check the Firebase settings in this file.';toast('Could not connect. Check the Firebase settings in this file.')}
 
   function signIn(){
     if(user&&auth){auth.signOut().then(function(){toast('Signed out')});return}
@@ -308,6 +330,7 @@ textarea.cin{width:290px;min-height:56px;resize:vertical}
   }
   $('authBtn').addEventListener('click',signIn);
   $('gateBtn').addEventListener('click',signIn);
+  $('lockBtn').addEventListener('click',signIn);
 })();
 </script>
 </body>
