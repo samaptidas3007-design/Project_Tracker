@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feedback tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{
+  --bg:#f2f4f1; --surface:#fbfcfa; --ink:#14201c; --muted:#5b6a64; --line:#d9dfda;
+  --done:#0f6b57; --done-ink:#ffffff; --warn:#a96a0f; --late:#b3382c; --soft-done:#dcece6;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101714; --surface:#17211d; --ink:#e7eee9; --muted:#9aaba3; --line:#2a3832;
+    --done:#3fb596; --done-ink:#08110d; --warn:#e0a94a; --late:#ef7b6d; --soft-done:#173128;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45}
+.wrap{max-width:1500px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end;margin-bottom:26px}
+h1{font-size:30px;line-height:1.1;margin:0 0 6px;font-weight:700;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+button{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:var(--surface);padding:9px 16px;border-radius:8px;cursor:pointer;font-weight:600;text-decoration:none;color:inherit;display:inline-block}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--done);border-color:var(--done);color:var(--done-ink)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn[hidden]{display:none}
+:focus-visible{outline:2px solid var(--done);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin-bottom:22px}
+.stat{padding:14px 16px 14px 0}
+.stat+.stat{padding-left:16px;border-left:1px solid var(--line)}
+.stat b{display:block;font-size:34px;line-height:1;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:13px}
+.stat.late b{color:var(--late)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.filters input[type=search],.filters select{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);min-width:150px}
+.count{margin-left:auto;color:var(--muted);font-size:13px}
+.tablewrap{overflow:auto;max-height:72vh;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table.xl{border-collapse:separate;border-spacing:0;width:100%;min-width:2400px;font-size:13.5px}
+table.xl th{position:sticky;top:0;z-index:1;background:var(--soft-done);color:var(--ink);border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center;vertical-align:middle;padding:8px;line-height:1.25;font-weight:600}
+table.xl td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top;white-space:nowrap}
+table.xl td.c{text-align:center;font-variant-numeric:tabular-nums}
+table.xl td.wide{white-space:normal;min-width:300px;max-width:420px}
+table.xl tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--line) 22%,transparent)}
+.pastdue{color:var(--late);font-weight:700}
+.empty{padding:50px 20px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.note{color:var(--muted);font-size:13px;margin-top:16px}
+.small{font-size:12px;color:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:0;width:min(520px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:22px;display:grid;gap:14px}
+.dlg h2{margin:0;font-size:20px}
+.dlgfoot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+@media (max-width:640px){h1{font-size:24px}.stat b{font-size:28px}.count{margin-left:0;width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Feedback tracker</h1>
+      <p class="sub" id="today"></p>
+    </div>
+    <div class="actions">
+      <a class="btn" href="index.html">Delivery tracker</a>
+      <button class="btn" id="authBtn">Sign in with Google</button>
+      <button class="btn primary" id="importBtn" hidden>Import Excel</button>
+      <input type="file" id="importFile" accept=".xlsx,.xls,.csv" hidden>
+      <button class="btn primary" id="addBtn">Add feedback</button>
+      <button class="btn" id="exportBtn">Export to Excel</button>
+    </div>
+  </header>
+
+  <section class="stats" id="stats" aria-label="Summary"></section>
+
+  <div class="filters">
+    <input type="search" id="q" placeholder="Search feedback" aria-label="Search feedback">
+    <select id="fReport" aria-label="Filter by report"></select>
+    <select id="fMarket" aria-label="Filter by market"></select>
+    <select id="fPriority" aria-label="Filter by priority"></select>
+    <select id="fStatus" aria-label="Filter by status"></select>
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="tablewrap">
+    <table class="xl">
+      <thead><tr id="head"></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="msg">Loading feedback…</div>
+  </div>
+  <p class="note" id="note"></p>
+</div>
+
+<dialog id="impDlg" aria-labelledby="impTitle">
+  <div class="dlg">
+    <h2 id="impTitle">Import feedback</h2>
+    <div id="impBody"></div>
+    <div class="dlgfoot">
+      <button class="btn" id="impCancel">Cancel</button>
+      <button class="btn primary" id="impGo">Import</button>
+    </div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  // ====== PASTE YOUR FIREBASE SETTINGS HERE (same values as in index.html) ======
+  var FIREBASE_CONFIG={
+     apiKey:"AIzaSyARbrIe254yD39gKOfGZ-63NGpv9Oxe-M0",
+    authDomain:"project-tracker-5b55d.firebaseapp.com",
+    projectId:"project-tracker-5b55d",
+    appId:"1:761777463907:web:6017a52ddcbe0e7cfa0e56"
+  };
+  // Only this Google account sees Import. The Firestore rules enforce the same.
+  var ADMIN_EMAIL='samapti.das3007@gmail.com';
+  // ===============================================================================
+
+  // Columns in the order of your Feedback Tracker sheet. "Category" appears twice in your sheet,
+  // so the first one is stored as catA and the second as catB.
+  var COLS=[
+    {k:'sl',h:'Sl No',c:1},{k:'report',h:'Report name'},{k:'market',h:'Market'},{k:'catA',h:'Category'},
+    {k:'marketType',h:'Market Type'},{k:'timeframe',h:'Timeframe'},{k:'issue',h:'Issue Description',wide:1},
+    {k:'catB',h:'Category'},{k:'subCategory',h:'Sub category'},{k:'priority',h:'Priority'},
+    {k:'raisedOn',h:'Raised On',d:1,c:1},{k:'raisedBy',h:'Raised By'},{k:'status',h:'Status'},
+    {k:'baComment',h:'BA Comment',wide:1},{k:'devComment',h:'Dev Comment',wide:1},{k:'eta',h:'ETA',d:1,c:1},
+    {k:'assignedTo',h:'Assigned to'},{k:'fixedOn',h:'Fixed on',d:1,c:1},{k:'closedOn',h:'Closed On',d:1,c:1}
+  ];
+  var ALIAS={slno:'sl',reportname:'report',market:'market',markettype:'marketType',timeframe:'timeframe',issuedescription:'issue',subcategory:'subCategory',priority:'priority',raisedon:'raisedOn',raisedby:'raisedBy',status:'status',bacomment:'baComment',devcomment:'devComment',eta:'eta',assignedto:'assignedTo',fixedon:'fixedOn',closedon:'closedOn'};
+
+  var db=null,auth=null,user=null,items=[],loaded=false,pendingImport=null;
+  var filt={q:'',report:'',market:'',priority:'',status:''};
+
+  function $(id){return document.getElementById(id)}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function pad(n){return n<10?'0'+n:''+n}
+  function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+  var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var TODAY=iso(new Date());
+  function isIso(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||'')}
+  function fmtDate(s){if(!s)return '';if(!isIso(s))return s;var p=s.split('-');return (+p[2])+'-'+MON[+p[1]-1]+'-'+p[0]}
+  function toast(t){var el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){el.classList.remove('show')},2600)}
+  function isAdmin(){return !!(user&&user.email&&user.email.toLowerCase()===ADMIN_EMAIL.toLowerCase())}
+
+  function isClosed(r){return !!r.closedOn||/^closed$/i.test(String(r.status||'').trim())}
+  function pastEta(r){return !isClosed(r)&&isIso(r.eta)&&r.eta<TODAY}
+
+  // ---------- render ----------
+  function filtered(){
+    return items.filter(function(r){
+      if(filt.q){var hay=COLS.map(function(c){return r[c.k]==null?'':r[c.k]}).join(' ').toLowerCase();if(hay.indexOf(filt.q.toLowerCase())<0)return false}
+      if(filt.report&&r.report!==filt.report)return false;
+      if(filt.market&&r.market!==filt.market)return false;
+      if(filt.priority&&r.priority!==filt.priority)return false;
+      if(filt.status&&r.status!==filt.status)return false;
+      return true;
+    });
+  }
+  function uniq(k){var a=[];items.forEach(function(r){var v=r[k];if(v&&a.indexOf(v)<0)a.push(v)});return a.sort()}
+  function fillSelect(id,label,k){
+    var cur=filt[k];
+    $(id).innerHTML='<option value="">'+label+'</option>'+uniq(k).map(function(v){return '<option'+(v===cur?' selected':'')+' value="'+esc(v)+'">'+esc(v)+'</option>'}).join('');
+  }
+  function renderStats(){
+    var total=items.length,closed=items.filter(isClosed).length,open=total-closed,pe=items.filter(pastEta).length;
+    var reports=uniq('report').length;
+    function s(n,l,c){return '<div class="stat '+(c||'')+'"><b>'+n+'</b><span>'+l+'</span></div>'}
+    $('stats').innerHTML=s(total,'Feedback items')+s(open,'Open')+s(closed,'Closed')+s(pe,'Past ETA','late')+s(reports,'Reports with feedback');
+  }
+  function renderTable(){
+    var list=filtered(),html='';
+    list.forEach(function(r){
+      html+='<tr>'+COLS.map(function(c){
+        var v=r[c.k];
+        var txt=c.d?fmtDate(v):(v==null?'':v);
+        var cls=(c.c?'c':'')+(c.wide?' wide':'')+((c.k==='eta'&&pastEta(r))?' pastdue':'');
+        return '<td'+(cls.trim()?' class="'+cls.trim()+'"':'')+'>'+esc(txt)+'</td>';
+      }).join('')+'</tr>';
+    });
+    $('rows').innerHTML=html;
+    var msg=$('msg');
+    if(!loaded){msg.style.display='block';msg.innerHTML='Loading feedback…'}
+    else if(!items.length){msg.style.display='block';msg.innerHTML='<b>No feedback yet</b>'+(isAdmin()?'Click Import Excel to load the feedback list.':'The feedback list has not been loaded yet.')}
+    else if(!list.length){msg.style.display='block';msg.innerHTML='<b>No feedback matches these filters</b>Clear the search or filters to see everything.'}
+    else msg.style.display='none';
+    $('count').textContent=loaded?('Showing '+list.length+' of '+items.length):'';
+  }
+  function renderAll(){
+    renderStats();
+    fillSelect('fReport','All reports','report');fillSelect('fMarket','All markets','market');
+    fillSelect('fPriority','All priorities','priority');fillSelect('fStatus','All statuses','status');
+    renderTable();
+  }
+  function setAuthUi(){
+    $('authBtn').textContent=user?'Sign out ('+(user.email||'')+')':'Sign in with Google';
+    $('importBtn').hidden=!isAdmin();
+    $('note').textContent='Anyone with this link can view and export the feedback list. Only the owner can import.';
+  }
+
+  // ---------- export ----------
+  function exportXlsx(){
+    if(!window.XLSX){toast('Excel writer did not load. Reload and try again.');return}
+    var rows=[COLS.map(function(c){return c.h})];
+    items.slice().sort(function(a,b){return (+a.sl||0)-(+b.sl||0)}).forEach(function(r){
+      rows.push(COLS.map(function(c){var v=r[c.k];return c.d?fmtDate(v):(v==null?'':v)}));
+    });
+    try{
+      var ws=XLSX.utils.aoa_to_sheet(rows);
+      ws['!cols']=COLS.map(function(c){return {wch:c.wide?50:(c.k==='sl'?7:16)}});
+      var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Feedback tracker');
+      var data=new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}));
+      var blob=new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);a.download='feedback-tracker.xlsx';document.body.appendChild(a);a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+      toast('Export ready');
+    }catch(err){toast('Could not export')}
+  }
+
+  // ---------- import (owner only) ----------
+  function norm(h){return String(h==null?'':h).toLowerCase().replace(/[^a-z0-9]/g,'')}
+  function toIso(v){
+    if(v==null||v==='')return '';
+    if(typeof v==='number'){var o=XLSX.SSF.parse_date_code(v);return o?o.y+'-'+pad(o.m)+'-'+pad(o.d):''}
+    if(v instanceof Date)return iso(v);
+    var s=String(v).trim();
+    if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);
+    var m=s.match(/^(\d{1,2})[-\/ ]([A-Za-z]{3})[a-z]*(?:[-\/ ,]+(\d{2,4}))?$/);
+    if(m){var mi=MON.map(function(x){return x.toLowerCase()}).indexOf(m[2].toLowerCase());
+      if(mi>=0){var y=m[3]?(m[3].length===2?2000+(+m[3]):+m[3]):new Date().getFullYear();return y+'-'+pad(mi+1)+'-'+pad(+m[1])}}
+    var m2=s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/);
+    if(m2)return m2[3]+'-'+pad(+m2[2])+'-'+pad(+m2[1]);
+    return '';
+  }
+  // Dates become yyyy-mm-dd. Text such as "TBD" is kept as written.
+  function dateVal(v){var d=toIso(v);if(d)return d;return (v==null?'':String(v)).trim()}
+
+  function readImport(file){
+    if(!file)return;
+    if(!window.XLSX){toast('Excel reader did not load. Reload and try again.');return}
+    var fr=new FileReader();
+    fr.onload=function(){
+      try{
+        var wb=XLSX.read(new Uint8Array(fr.result),{type:'array'});
+        var rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
+        var hi=-1;
+        for(var i=0;i<rows.length;i++){if(rows[i].some(function(c){return norm(c)==='issuedescription'})){hi=i;break}}
+        if(hi<0){toast('Could not find an Issue Description column');return}
+        var idx={},seenCat=false;
+        rows[hi].forEach(function(c,j){
+          var n=norm(c),k;
+          if(n==='category'){k=seenCat?'catB':'catA';seenCat=true}else k=ALIAS[n];
+          if(k&&!(k in idx))idx[k]=j;
+        });
+        var maxSl=items.reduce(function(a,r){return Math.max(a,+r.sl||0)},0);
+        var jobs=[];
+        rows.slice(hi+1).forEach(function(row){
+          var d={};
+          COLS.forEach(function(c){
+            var v=c.k in idx?row[idx[c.k]]:'';
+            d[c.k]=c.k==='sl'?(parseInt(v,10)||0):(c.d?dateVal(v):String(v==null?'':v).trim());
+          });
+          if(!d.issue&&!d.report)return;
+          if(!d.sl)d.sl=++maxSl;
+          var ex=items.find(function(x){return +x.sl===d.sl});
+          var changed=false;
+          if(ex){COLS.forEach(function(c){var a=ex[c.k]==null?'':String(ex[c.k]);if(a!==String(d[c.k]))changed=true})}
+          jobs.push({id:ex?ex.id:'f'+d.sl,isNew:!ex,changed:changed,data:d});
+        });
+        if(!jobs.length){toast('No feedback rows found in the file');return}
+        var nNew=jobs.filter(function(j){return j.isNew}).length;
+        var nChg=jobs.filter(function(j){return !j.isNew&&j.changed}).length;
+        var nSame=jobs.length-nNew-nChg;
+        pendingImport=jobs;
+        $('impBody').innerHTML='<p>'+jobs.length+' feedback rows found in the file.</p><ul><li>'+nNew+' new</li><li>'+nChg+' existing items with changes</li><li>'+nSame+' unchanged</li></ul><p class="small">Items are matched by Sl No. Existing items are replaced by the values in the file. Nothing is deleted.</p>';
+        $('impGo').disabled=(nNew+nChg)===0;
+        $('impDlg').showModal();
+      }catch(err){toast('Could not read this file')}
+    };
+    fr.readAsArrayBuffer(file);
+  }
+  function runImport(){
+    var jobs=pendingImport;if(!jobs||!isAdmin())return;
+    var ts=firebase.firestore.FieldValue.serverTimestamp(),by=user.email,ops=[];
+    jobs.forEach(function(j){
+      if(!j.isNew&&!j.changed)return;
+      var d={};Object.keys(j.data).forEach(function(k){d[k]=j.data[k]});
+      d.modifiedBy=by;d.modifiedAt=ts;
+      ops.push(function(b){b.set(db.collection('feedback').doc(j.id),d,{merge:true})});
+    });
+    $('impGo').disabled=true;
+    var p=Promise.resolve();
+    for(var i=0;i<ops.length;i+=400){(function(chunk){p=p.then(function(){var b=db.batch();chunk.forEach(function(f){f(b)});return b.commit()})})(ops.slice(i,i+400))}
+    p.then(function(){toast('Import complete');$('impDlg').close();pendingImport=null})
+     .catch(function(e){toast(e&&e.code==='permission-denied'?'Only the owner can import':'Import failed. Try again.');$('impGo').disabled=false});
+  }
+
+  // ---------- events ----------
+  $('head').innerHTML=COLS.map(function(c){return '<th>'+esc(c.h)+'</th>'}).join('');
+  $('q').addEventListener('input',function(e){filt.q=e.target.value;renderTable()});
+  [['fReport','report'],['fMarket','market'],['fPriority','priority'],['fStatus','status']].forEach(function(p){
+    $(p[0]).addEventListener('change',function(e){filt[p[1]]=e.target.value;renderTable()});
+  });
+  $('exportBtn').addEventListener('click',exportXlsx);
+  $('addBtn').addEventListener('click',function(){toast('Adding feedback will be available soon')});
+  $('importBtn').addEventListener('click',function(){$('importFile').click()});
+  $('importFile').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];readImport(f);e.target.value=''});
+  $('impCancel').addEventListener('click',function(){pendingImport=null;$('impDlg').close()});
+  $('impGo').addEventListener('click',runImport);
+
+  var td=new Date();
+  $('today').textContent='Today is '+td.getDate()+' '+MON[td.getMonth()]+' '+td.getFullYear()+'.';
+  setAuthUi();renderAll();
+
+  // ---------- connect ----------
+  var CONFIGURED=FIREBASE_CONFIG.apiKey&&FIREBASE_CONFIG.apiKey.indexOf('PASTE')!==0&&window.firebase;
+  if(!CONFIGURED){
+    loaded=true;$('authBtn').style.display='none';
+    $('msg').style.display='block';
+    $('msg').innerHTML='<b>Database not connected yet</b>Paste your Firebase settings into FIREBASE_CONFIG at the top of the script in this file, then reload.';
+    return;
+  }
+  var timer=setTimeout(function(){if(!loaded){$('msg').style.display='block';$('msg').innerHTML='<b>Could not load feedback</b>Check your internet connection and reload the page.'}},10000);
+  try{
+    firebase.initializeApp(FIREBASE_CONFIG);
+    db=firebase.firestore();auth=firebase.auth();
+    auth.onAuthStateChanged(function(u){user=u;setAuthUi();renderTable()});
+    db.collection('feedback').onSnapshot(function(snap){
+      clearTimeout(timer);loaded=true;
+      items=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x}).sort(function(a,b){return (+a.sl||0)-(+b.sl||0)});
+      renderAll();
+    },function(){clearTimeout(timer);loaded=true;$('msg').style.display='block';$('msg').innerHTML='<b>Could not load feedback</b>Reload the page. If it keeps happening, check the Firestore rules allow reading.'});
+  }catch(err){clearTimeout(timer);loaded=true;$('msg').style.display='block';$('msg').innerHTML='<b>Could not connect</b>Check the Firebase settings in this file.'}
+
+  $('authBtn').addEventListener('click',function(){
+    if(user&&auth){auth.signOut().then(function(){toast('Signed out')});return}
+    var provider=new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({prompt:'select_account'});
+    auth.signInWithPopup(provider).then(function(){toast('Signed in')}).catch(function(err){
+      if(err&&(err.code==='auth/popup-blocked'||err.code==='auth/operation-not-supported-in-this-environment')){auth.signInWithRedirect(provider);return}
+      if(err&&err.code==='auth/unauthorized-domain'){toast('Add this website to Authorized domains in Firebase');return}
+      if(err&&(err.code==='auth/popup-closed-by-user'||err.code==='auth/cancelled-popup-request'))return;
+      toast('Could not sign in. Try again.');
+    });
+  });
+})();
+</script>
+</body>
+</html>
