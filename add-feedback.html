@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add feedback</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{
+  --bg:#f2f4f1; --surface:#fbfcfa; --ink:#14201c; --muted:#5b6a64; --line:#d9dfda;
+  --done:#0f6b57; --done-ink:#ffffff; --warn:#a96a0f; --late:#b3382c; --soft-done:#dcece6; --soft-late:#f6e3e0;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101714; --surface:#17211d; --ink:#e7eee9; --muted:#9aaba3; --line:#2a3832;
+    --done:#3fb596; --done-ink:#08110d; --warn:#e0a94a; --late:#ef7b6d; --soft-done:#173128; --soft-late:#3a1f1c;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45}
+.wrap{max-width:1500px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end;margin-bottom:22px}
+h1{font-size:30px;line-height:1.1;margin:0 0 6px;font-weight:700;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+button{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:var(--surface);padding:9px 16px;border-radius:8px;cursor:pointer;font-weight:600;text-decoration:none;color:inherit;display:inline-block}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--done);border-color:var(--done);color:var(--done-ink)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--done);outline-offset:2px}
+[hidden]{display:none!important}
+.panel{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:40px 20px;text-align:center}
+.panel b{display:block;font-size:20px;margin-bottom:8px}
+.panel p{color:var(--muted);margin:0 0 18px}
+.panel .btn+.btn{margin-left:8px}
+.info{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:12px;color:var(--muted);font-size:13.5px}
+.tablewrap{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table.xl{border-collapse:separate;border-spacing:0;width:100%;min-width:3300px;font-size:13.5px}
+table.xl th{position:sticky;top:0;z-index:1;background:var(--soft-done);color:var(--ink);border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center;vertical-align:middle;padding:8px;line-height:1.25;font-weight:600}
+table.xl td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+table.xl td.c{text-align:center}
+tr.bad td:first-child{box-shadow:inset 4px 0 0 var(--late)}
+tr.ok td:first-child{box-shadow:inset 4px 0 0 var(--done)}
+.cin{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px;max-width:100%}
+input.cin[type=text]{width:150px}
+input.cin[type=date]{min-width:135px}
+select.cin{min-width:150px}
+textarea.cin{width:290px;min-height:56px;resize:vertical}
+.chk{font-size:12.5px;font-weight:600;min-width:170px;white-space:normal}
+.chk.bad{color:var(--late)}
+.chk.ok{color:var(--done)}
+.rowbtn{background:none;border:1px solid var(--line);border-radius:7px;padding:4px 10px;cursor:pointer;font-size:13px}
+.rowbtn:hover{border-color:var(--late);color:var(--late)}
+.foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.foot .grow{flex:1;color:var(--muted);font-size:13.5px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+@media (max-width:640px){h1{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Add feedback</h1>
+      <p class="sub" id="sub">Fill in the columns marked * for each feedback item. Save unlocks when every started row is complete.</p>
+    </div>
+    <div class="actions">
+      <a class="btn" href="feedback.html">Feedback tracker</a>
+      <button class="btn" id="authBtn">Sign in with Google</button>
+    </div>
+  </header>
+
+  <div class="panel" id="gate" hidden>
+    <b>Sign in to add feedback</b>
+    <p>You need to sign in with your Google account before you can add feedback.</p>
+    <button class="btn primary" id="gateBtn">Sign in with Google</button>
+  </div>
+
+  <div class="panel" id="done" hidden>
+    <b id="doneTitle">Feedback added</b>
+    <p id="doneText"></p>
+    <a class="btn primary" href="feedback.html">View feedback tracker</a>
+    <button class="btn" id="moreBtn">Add more feedback</button>
+  </div>
+
+  <section id="form" hidden>
+    <div class="info"><span id="summary"></span></div>
+    <div class="tablewrap">
+      <table class="xl">
+        <thead><tr id="head"></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="foot">
+      <button class="btn" id="addRowBtn">Add another row</button>
+      <span class="grow" id="saveHint"></span>
+      <button class="btn primary" id="saveBtn" disabled>Save feedback</button>
+    </div>
+  </section>
+  <div id="lists" hidden></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  // ====== PASTE YOUR FIREBASE SETTINGS HERE (same values as in index.html) ======
+  var FIREBASE_CONFIG={
+     apiKey:"AIzaSyARbrIe254yD39gKOfGZ-63NGpv9Oxe-M0",
+    authDomain:"project-tracker-5b55d.firebaseapp.com",
+    projectId:"project-tracker-5b55d",
+    appId:"1:761777463907:web:6017a52ddcbe0e7cfa0e56"
+  };
+  // ===============================================================================
+
+  var COLS=[
+    {k:'sl',h:'Sl No'},{k:'report',h:'Report name',req:1},{k:'market',h:'Market',req:1},{k:'catA',h:'Category',req:1},
+    {k:'marketType',h:'Market Type',req:1},{k:'timeframe',h:'Timeframe',req:1},{k:'issue',h:'Issue Description',req:1,area:1},
+    {k:'catB',h:'Issue Category',req:1},{k:'subCategory',h:'Sub category'},{k:'priority',h:'Priority',req:1},
+    {k:'raisedOn',h:'Raised On',req:1,d:1},{k:'raisedBy',h:'Raised By',req:1},{k:'status',h:'Status',req:1},
+    {k:'baComment',h:'BA Comment',area:1},{k:'devComment',h:'Dev Comment',area:1},{k:'eta',h:'ETA',d:1},
+    {k:'assignedTo',h:'Assigned to'},{k:'fixedOn',h:'Fixed on',d:1},{k:'closedOn',h:'Closed On',d:1}
+  ];
+  var FIELDS=COLS.filter(function(c){return c.k!=='sl'});
+  var LIST_ID={market:'dl-market',catA:'dl-catA',marketType:'dl-mtype',timeframe:'dl-time',catB:'dl-catB',subCategory:'dl-sub',priority:'dl-pri',status:'dl-status',assignedTo:'dl-asg'};
+
+  var db=null,auth=null,user=null,items=[],reportNames=[],rows=[],saving=false;
+
+  function $(id){return document.getElementById(id)}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function toast(t){var el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){el.classList.remove('show')},3200)}
+  function blankRow(){var o={};FIELDS.forEach(function(c){o[c.k]=''});return o}
+  function rowEmpty(r){return FIELDS.every(function(c){return !String(r[c.k]).trim()})}
+  function missing(r){return FIELDS.filter(function(c){return c.req&&!String(r[c.k]).trim()}).map(function(c){return c.h})}
+  function uniq(k){var a=[];items.forEach(function(r){var v=r[k];if(v&&a.indexOf(v)<0)a.push(v)});return a.sort()}
+
+  // ---------- grid ----------
+  function control(r,i,c){
+    var v=r[c.k],lbl=esc(c.h)+' for row '+(i+1);
+    if(c.k==='report')return '<select class="cin" data-i="'+i+'" data-f="report" aria-label="'+lbl+'">'+reportOptions(v)+'</select>';
+    if(c.d)return '<input type="date" class="cin" data-i="'+i+'" data-f="'+c.k+'" value="'+esc(v)+'" aria-label="'+lbl+'">';
+    if(c.area)return '<textarea class="cin" maxlength="2000" data-i="'+i+'" data-f="'+c.k+'" aria-label="'+lbl+'">'+esc(v)+'</textarea>';
+    return '<input type="text" class="cin" maxlength="200" data-i="'+i+'" data-f="'+c.k+'"'+(LIST_ID[c.k]?' list="'+LIST_ID[c.k]+'"':'')+' value="'+esc(v)+'" aria-label="'+lbl+'">';
+  }
+  function reportOptions(sel){
+    var names=reportNames.slice();if(sel&&names.indexOf(sel)<0)names.push(sel);
+    return '<option value="">Select report</option>'+names.map(function(n){return '<option'+(n===sel?' selected':'')+' value="'+esc(n)+'">'+esc(n)+'</option>'}).join('');
+  }
+  function renderGrid(){
+    $('head').innerHTML=COLS.map(function(c){return '<th>'+esc(c.h)+(c.req?' *':'')+'</th>'}).join('')+'<th>Check</th><th></th>';
+    $('rows').innerHTML=rows.map(function(r,i){
+      return '<tr data-i="'+i+'"><td class="c">New</td>'+FIELDS.map(function(c){return '<td'+(c.d?' class="c"':'')+'>'+control(r,i,c)+'</td>'}).join('')+
+        '<td class="chk" id="chk'+i+'"></td><td>'+(rows.length>1?'<button class="rowbtn" data-rm="'+i+'">Remove</button>':'')+'</td></tr>';
+    }).join('');
+    rows.forEach(function(r,i){validateRow(i)});
+    updateSave();
+  }
+  function validateRow(i){
+    var r=rows[i],tr=$('rows').children[i],chk=$('chk'+i);
+    if(!tr||!chk)return;
+    var m=missing(r);
+    tr.classList.remove('ok','bad');chk.className='chk';
+    if(rowEmpty(r)){chk.textContent='';return}
+    if(m.length){tr.classList.add('bad');chk.classList.add('bad');chk.textContent='Missing: '+m.join(', ')}
+    else{tr.classList.add('ok');chk.classList.add('ok');chk.textContent='Ready to save'}
+  }
+  function counts(){
+    var ready=0,incomplete=0;
+    rows.forEach(function(r){if(rowEmpty(r))return;if(missing(r).length)incomplete++;else ready++});
+    return {ready:ready,incomplete:incomplete};
+  }
+  function updateSave(){
+    var c=counts();
+    $('saveBtn').disabled=saving||!(c.ready>0&&c.incomplete===0);
+    $('summary').textContent=c.ready+' row'+(c.ready===1?'':'s')+' ready'+(c.incomplete?', '+c.incomplete+' incomplete':'');
+    $('saveHint').textContent=c.incomplete?'Complete or remove the rows marked in red to save.':(c.ready?'':'Start filling in a row to add feedback.');
+  }
+  function hasContent(){return rows.some(function(r){return !rowEmpty(r)})}
+  function renderLists(){
+    $('lists').innerHTML=Object.keys(LIST_ID).map(function(k){return '<datalist id="'+LIST_ID[k]+'">'+uniq(k).map(function(v){return '<option value="'+esc(v)+'">'}).join('')+'</datalist>'}).join('');
+  }
+  function refreshReportOptions(){
+    var sels=document.querySelectorAll('select[data-f="report"]');
+    for(var i=0;i<sels.length;i++){var s=sels[i],cur=s.value;s.innerHTML=reportOptions(cur)}
+  }
+  function showState(){
+    var signedIn=!!user;
+    $('gate').hidden=signedIn;
+    if(!signedIn){$('form').hidden=true;$('done').hidden=true}
+    else if($('done').hidden){$('form').hidden=false}
+    $('authBtn').textContent=user?'Sign out ('+(user.email||'')+')':'Sign in with Google';
+  }
+
+  // ---------- save ----------
+  function save(){
+    if(!user||!db||saving)return;
+    var c=counts();if(!c.ready||c.incomplete)return;
+    var ts=firebase.firestore.FieldValue.serverTimestamp(),by=user.email,sid='s'+Date.now();
+    var maxSl=items.reduce(function(a,r){return Math.max(a,+r.sl||0)},0);
+    var ready=rows.filter(function(r){return !rowEmpty(r)});
+    var ops=[],n=0;
+    ready.forEach(function(r){
+      var sl=++maxSl,id='f'+sl,d={sl:sl};
+      FIELDS.forEach(function(f){d[f.k]=String(r[f.k]).trim()});
+      d.createdBy=by;d.createdAt=ts;d.modifiedBy=by;d.modifiedAt=ts;d.lastField='create';
+      var au={area:'feedback',reportId:id,reportName:'Feedback #'+sl+' ('+d.report+')',field:'(new feedback)',oldValue:'',newValue:'',modifiedBy:by,modifiedAt:ts,action:'create',submissionId:sid};
+      ops.push(function(b){b.set(db.collection('feedback').doc(id),d)});
+      ops.push(function(b){b.set(db.collection('audit').doc(),au)});
+      n++;
+    });
+    saving=true;updateSave();$('saveBtn').textContent='Saving…';
+    var p=Promise.resolve();
+    for(var i=0;i<ops.length;i+=400){(function(chunk){p=p.then(function(){var b=db.batch();chunk.forEach(function(f){f(b)});return b.commit()})})(ops.slice(i,i+400))}
+    p.then(function(){
+      rows=[blankRow()];
+      $('doneTitle').textContent=n+' feedback item'+(n===1?'':'s')+' added';
+      $('doneText').textContent='They now appear in the feedback tracker.';
+      $('form').hidden=true;$('done').hidden=false;
+    }).catch(function(e){
+      toast(e&&e.code==='permission-denied'?'Could not save. Someone may have added feedback at the same time. Reload and save again.':'Could not save. Your rows are still here. Try again.');
+    }).then(function(){saving=false;$('saveBtn').textContent='Save feedback';updateSave()});
+  }
+
+  // ---------- events ----------
+  function onField(e){
+    var t=e.target;
+    if(!t||!t.classList||!t.classList.contains('cin'))return;
+    var i=+t.getAttribute('data-i'),f=t.getAttribute('data-f');
+    if(!rows[i])return;
+    rows[i][f]=t.value;
+    validateRow(i);updateSave();
+  }
+  document.addEventListener('input',onField);
+  document.addEventListener('change',onField);
+  document.addEventListener('click',function(e){
+    var t=e.target.closest&&e.target.closest('button');
+    if(!t||!t.hasAttribute('data-rm'))return;
+    rows.splice(+t.getAttribute('data-rm'),1);if(!rows.length)rows=[blankRow()];renderGrid();
+  });
+  $('addRowBtn').addEventListener('click',function(){rows.push(blankRow());renderGrid();var last=$('rows').lastElementChild;if(last){var f=last.querySelector('.cin');if(f)f.focus()}});
+  $('saveBtn').addEventListener('click',save);
+  $('moreBtn').addEventListener('click',function(){$('done').hidden=true;rows=[blankRow()];renderGrid();showState()});
+  window.addEventListener('beforeunload',function(e){if(hasContent()&&!saving){e.preventDefault();e.returnValue=''}});
+
+  rows=[blankRow()];renderGrid();showState();
+
+  // ---------- connect ----------
+  var CONFIGURED=FIREBASE_CONFIG.apiKey&&FIREBASE_CONFIG.apiKey.indexOf('PASTE')!==0&&window.firebase;
+  if(!CONFIGURED){
+    $('authBtn').hidden=true;$('gate').hidden=false;
+    $('gate').innerHTML='<b>Database not connected yet</b><p>Paste your Firebase settings into FIREBASE_CONFIG at the top of the script in this file, then reload.</p>';
+    return;
+  }
+  try{
+    firebase.initializeApp(FIREBASE_CONFIG);
+    db=firebase.firestore();auth=firebase.auth();
+    auth.onAuthStateChanged(function(u){user=u;showState()});
+    db.collection('feedback').onSnapshot(function(snap){
+      items=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});
+      renderLists();
+    },function(){});
+    db.collection('reports').onSnapshot(function(snap){
+      reportNames=snap.docs.map(function(d){var x=d.data();return {sl:+x.sl||0,name:x.name}}).filter(function(x){return x.name}).sort(function(a,b){return a.sl-b.sl}).map(function(x){return x.name});
+      refreshReportOptions();
+    },function(){});
+  }catch(err){toast('Could not connect. Check the Firebase settings in this file.')}
+
+  function signIn(){
+    if(user&&auth){auth.signOut().then(function(){toast('Signed out')});return}
+    var provider=new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({prompt:'select_account'});
+    auth.signInWithPopup(provider).then(function(){toast('Signed in')}).catch(function(err){
+      if(err&&(err.code==='auth/popup-blocked'||err.code==='auth/operation-not-supported-in-this-environment')){auth.signInWithRedirect(provider);return}
+      if(err&&err.code==='auth/unauthorized-domain'){toast('Add this website to Authorized domains in Firebase');return}
+      if(err&&(err.code==='auth/popup-closed-by-user'||err.code==='auth/cancelled-popup-request'))return;
+      toast('Could not sign in. Try again.');
+    });
+  }
+  $('authBtn').addEventListener('click',signIn);
+  $('gateBtn').addEventListener('click',signIn);
+})();
+</script>
+</body>
+</html>
