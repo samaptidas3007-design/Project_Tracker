@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Report delivery tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,31 +14,21 @@
 <style>
 :root{
   --bg:#f2f4f1; --surface:#fbfcfa; --ink:#14201c; --muted:#5b6a64; --line:#d9dfda;
-  --done:#0f6b57; --done-ink:#ffffff; --warn:#a96a0f; --late:#b3382c;
-  --soft-done:#dcece6; --soft-warn:#f7ecd5; --soft-late:#f6e3e0; --idle:#c9d1cc;
+  --done:#0f6b57; --done-ink:#ffffff; --warn:#a96a0f; --late:#b3382c; --soft-done:#dcece6; --soft-warn:#f7ecd5;
+  --g-bg:#2e9e6b; --a-bg:#f2b53d; --b-bg:#d3e3f8; --b-line:#4a86d6;
   color-scheme: light;
-  box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#101714; --surface:#17211d; --ink:#e7eee9; --muted:#9aaba3; --line:#2a3832;
-    --done:#3fb596; --done-ink:#08110d; --warn:#e0a94a; --late:#ef7b6d;
-    --soft-done:#173128; --soft-warn:#352b14; --soft-late:#3a1f1c; --idle:#3a4a43;
+    --done:#3fb596; --done-ink:#08110d; --warn:#e0a94a; --late:#ef7b6d; --soft-done:#173128; --soft-warn:#352b14;
+    --g-bg:#2c8a60; --a-bg:#c98a1b; --b-bg:#1f3a5f; --b-line:#5b97e6;
     color-scheme: dark;
   }
 }
-:root[data-theme="dark"]{
-  --bg:#101714; --surface:#17211d; --ink:#e7eee9; --muted:#9aaba3; --line:#2a3832;
-  --done:#3fb596; --done-ink:#08110d; --warn:#e0a94a; --late:#ef7b6d;
-  --soft-done:#173128; --soft-warn:#352b14; --soft-late:#3a1f1c; --idle:#3a4a43;
-  color-scheme: dark;
-}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45}
-.wrap{max-width:1240px;margin:0 auto;padding:28px 20px 60px}
+.wrap{max-width:1400px;margin:0 auto;padding:28px 20px 60px}
 header{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end;margin-bottom:26px}
 h1{font-size:30px;line-height:1.1;margin:0 0 6px;font-weight:700;letter-spacing:-.02em}
 .sub{color:var(--muted);margin:0}
@@ -47,11 +37,9 @@ button{font:inherit;color:inherit}
 .btn{border:1px solid var(--line);background:var(--surface);padding:9px 16px;border-radius:8px;cursor:pointer;font-weight:600}
 .btn:hover{border-color:var(--ink)}
 .btn.primary{background:var(--done);border-color:var(--done);color:var(--done-ink)}
-.btn.danger{color:var(--late);border-color:var(--late)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 :focus-visible{outline:2px solid var(--done);outline-offset:2px}
-
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--line)}
 .stat{padding:14px 16px 14px 0}
 .stat+.stat{padding-left:16px;border-left:1px solid var(--line)}
 .stat b{display:block;font-size:34px;line-height:1;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -60,96 +48,50 @@ button{font:inherit;color:inherit}
 .bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line);margin:16px 0 8px}
 .bar i{display:block;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:13px;margin-bottom:26px}
-.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend span,.key span{display:inline-flex;align-items:center;gap:6px}
 .legend em{width:10px;height:10px;border-radius:3px;display:inline-block}
-
 .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
 .filters input[type=search],.filters select{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);min-width:150px}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;cursor:pointer;font-weight:500}
 .chip[aria-pressed=true]{background:var(--late);border-color:var(--late);color:#fff}
 .count{margin-left:auto;color:var(--muted);font-size:13px}
-
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:13px;margin-bottom:10px}
+.key em{width:14px;height:14px;border-radius:3px;display:inline-block}
 .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
-table{border-collapse:collapse;width:100%;min-width:1080px}
-th{font-size:12.5px;font-weight:600;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
-tr:last-child td{border-bottom:0}
-tbody tr:hover{background:color-mix(in srgb,var(--soft-done) 35%,transparent)}
-.num{color:var(--muted);font-variant-numeric:tabular-nums;width:36px}
-.rname{font-weight:600}
-.rmodel{color:var(--muted);font-size:13px}
-.pipe{display:flex;gap:5px}
-.st{width:26px;height:26px;border-radius:7px;border:2px solid var(--idle);background:transparent;cursor:pointer;display:grid;place-items:center;padding:0}
-.st.on{background:var(--done);border-color:var(--done);color:var(--done-ink)}
-.st.next{border-color:var(--warn);border-style:dashed}
-.st:disabled{cursor:default}
-.st svg{width:14px;height:14px}
-.pipehead{display:flex;gap:5px}
-.pipehead span{width:26px;text-align:center;font-size:11px;color:var(--muted);font-weight:500}
-.pct{font-weight:700;font-variant-numeric:tabular-nums;width:56px}
-.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--soft-warn);color:var(--warn);white-space:nowrap}
-.badge.live{background:var(--soft-done);color:var(--done)}
-.badge.tbs{background:transparent;border:1px solid var(--line);color:var(--muted)}
-.risk{display:block;font-size:12.5px;font-weight:600;margin-top:4px}
+table.xl{border-collapse:collapse;width:100%;min-width:1900px;font-size:13.5px}
+table.xl th{background:var(--soft-done);color:var(--ink);border:1px solid var(--line);text-align:center;vertical-align:middle;padding:8px;line-height:1.25;font-weight:600}
+table.xl td{border:1px solid var(--line);padding:5px 8px;white-space:nowrap}
+table.xl td.c{text-align:center;font-variant-numeric:tabular-nums}
+table.xl tbody tr:nth-child(even){background:color-mix(in srgb,var(--line) 22%,transparent)}
+td.stg{min-width:64px}
+td.s-done{background:var(--g-bg)}
+td.s-wip{background:var(--a-bg)}
+td.s-tbs{background:var(--b-bg)}
+.cin{font:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:6px;padding:4px 6px;max-width:100%}
+.cin:hover{border-color:var(--line);background:var(--surface)}
+select.cin{min-width:170px}
+input.cin[type=date]{min-width:130px}
+input.cin[type=text]{width:260px}
+.small{font-size:12px;color:var(--muted)}
+.risk{font-size:12.5px;font-weight:600;color:var(--warn)}
 .risk.late{color:var(--late)}
-.risk.soon{color:var(--warn)}
-.dates{font-size:13px;line-height:1.5;white-space:nowrap}
-.dates .p{color:var(--muted)}
-.dates .a{color:var(--done);font-weight:600}
-.dates .slip{color:var(--late);font-weight:600}
-.fb{font-variant-numeric:tabular-nums;text-align:center}
-.fb.some{color:var(--late);font-weight:700}
-.cmt{max-width:220px;color:var(--muted);font-size:13px}
-.edit{background:none;border:1px solid var(--line);border-radius:7px;padding:5px 11px;cursor:pointer;font-size:13px;font-weight:600}
-.edit:hover{border-color:var(--ink)}
 .empty{padding:50px 20px;text-align:center;color:var(--muted)}
 .empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
 .note{color:var(--muted);font-size:13px;margin-top:16px}
-
-dialog{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:0;width:min(560px,94vw);max-height:92vh}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:0;width:min(980px,94vw);max-height:92vh}
+dialog.narrow{width:min(520px,94vw)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
-.seg button{border:0;background:transparent;padding:8px 14px;cursor:pointer;font-weight:600;color:var(--muted)}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-table.xl{min-width:1700px;font-size:13.5px}
-table.xl th{background:var(--soft-done);color:var(--ink);border:1px solid var(--line);white-space:normal;text-align:center;vertical-align:middle;padding:8px 8px;line-height:1.25}
-table.xl td{border:1px solid var(--line);padding:6px 8px;white-space:nowrap}
-table.xl td.c{text-align:center;font-variant-numeric:tabular-nums}
-table.xl td.wrap{white-space:normal;min-width:160px}
-table.xl tbody tr:nth-child(even){background:color-mix(in srgb,var(--line) 22%,transparent)}
-.xc{background:none;border:0;width:100%;min-width:46px;min-height:24px;cursor:pointer;font:inherit;font-variant-numeric:tabular-nums;color:inherit;padding:0}
-.xc:hover:not(:disabled){background:var(--soft-warn)}
-.xc:disabled{cursor:default}
-:root{--g-bg:#2e9e6b;--g-ink:#ffffff;--a-bg:#f2b53d;--a-ink:#3a2600;--b-bg:#d3e3f8;--b-ink:#17325c;--b-line:#4a86d6}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--g-bg:#2c8a60;--g-ink:#f1fff8;--a-bg:#c98a1b;--a-ink:#1a1100;--b-bg:#1f3a5f;--b-ink:#cfe0f7;--b-line:#5b97e6}}
-:root[data-theme="dark"]{--g-bg:#2c8a60;--g-ink:#f1fff8;--a-bg:#c98a1b;--a-ink:#1a1100;--b-bg:#1f3a5f;--b-ink:#cfe0f7;--b-line:#5b97e6}
-table.xl td.s-done{background:var(--g-bg);color:var(--g-ink);font-weight:700}
-table.xl td.s-wip{background:var(--a-bg);color:var(--a-ink);font-weight:700}
-table.xl td.s-tbs{background:var(--b-bg);color:var(--b-ink)}
-.st:not(.on):not(.next){border-color:var(--b-line);background:var(--b-bg)}
-.st.on{background:var(--g-bg);border-color:var(--g-bg);color:var(--g-ink)}
-.st.next{border-color:var(--a-bg);border-style:solid;background:var(--a-bg)}
-.key{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:13px;margin-bottom:10px}
-.key span{display:inline-flex;align-items:center;gap:6px}
-.key em{width:14px;height:14px;border-radius:3px;display:inline-block}
 .dlg{padding:22px;display:grid;gap:14px}
 .dlg h2{margin:0;font-size:20px}
-.dlg label{display:grid;gap:5px;font-weight:600;font-size:13.5px}
-.dlg input[type=text],.dlg input[type=date],.dlg input[type=number],.dlg textarea{font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
-.dlg textarea{min-height:70px;resize:vertical}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-fieldset{border:1px solid var(--line);border-radius:8px;margin:0;padding:10px 12px}
-legend{font-weight:600;font-size:13.5px;padding:0 6px}
-.checks{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
-.checks label{display:flex;align-items:center;gap:8px;font-weight:400;font-size:14px}
-.dlgfoot{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:4px}
-.dlgfoot .r{display:flex;gap:10px;margin-left:auto}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.dlgfoot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.auditwrap{overflow:auto;max-height:55vh;border:1px solid var(--line);border-radius:8px}
+table.au{border-collapse:collapse;width:100%;font-size:13px}
+table.au th,table.au td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+table.au th{position:sticky;top:0;background:var(--soft-done)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
-@media (max-width:640px){h1{font-size:24px}.stat b{font-size:28px}.count{margin-left:0;width:100%}.grid2{grid-template-columns:1fr}}
-.dlg input[type=password]{font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
-.autherr{color:var(--late);font-size:13px;min-height:18px;margin:0}
+@media (max-width:640px){h1{font-size:24px}.stat b{font-size:28px}.count{margin-left:0;width:100%}}
 </style>
 </head>
 <body>
@@ -161,9 +103,9 @@ legend{font-weight:600;font-size:13.5px;padding:0 6px}
     </div>
     <div class="actions">
       <button class="btn" id="authBtn">Sign in with Google</button>
-      <button class="btn primary" id="addBtn" disabled>Add report</button>
-      <button class="btn" id="importBtn" disabled>Import Excel</button>
+      <button class="btn primary" id="importBtn" hidden>Import Excel</button>
       <input type="file" id="importFile" accept=".xlsx,.xls,.csv" hidden>
+      <button class="btn" id="auditBtn" hidden>Audit trail</button>
       <button class="btn" id="exportBtn">Export to Excel</button>
     </div>
   </header>
@@ -175,7 +117,6 @@ legend{font-weight:600;font-size:13.5px;padding:0 6px}
   </section>
 
   <div class="filters">
-    <div class="seg" role="group" aria-label="View"><button id="vExcel" aria-pressed="true">Excel view</button><button id="vCards" aria-pressed="false">Tracker view</button></div>
     <input type="search" id="q" placeholder="Search reports" aria-label="Search reports">
     <select id="fModel" aria-label="Filter by model"></select>
     <select id="fStatus" aria-label="Filter by status"></select>
@@ -183,63 +124,44 @@ legend{font-weight:600;font-size:13.5px;padding:0 6px}
     <span class="count" id="count"></span>
   </div>
 
-  <div class="key" aria-label="Stage colour key"><span><em style="background:var(--g-bg)"></em>Completed</span><span><em style="background:var(--a-bg)"></em>WIP (next stage)</span><span><em style="background:var(--b-bg);border:1px solid var(--b-line)"></em>TBS</span></div>
+  <div class="key" aria-label="Stage colour key">
+    <span><em style="background:var(--g-bg)"></em>Completed</span>
+    <span><em style="background:var(--a-bg)"></em>WIP (next stage)</span>
+    <span><em style="background:var(--b-bg);border:1px solid var(--b-line)"></em>TBS</span>
+  </div>
+
   <div class="tablewrap">
-    <table id="trTable" style="display:none">
+    <table class="xl">
       <thead>
         <tr>
-          <th>#</th>
-          <th>Report</th>
-          <th><div class="pipehead" id="pipehead"></div></th>
-          <th>Done</th>
-          <th>Status</th>
-          <th>TCO plan / actual</th>
-          <th>BU live plan / actual</th>
-          <th>Open feedback</th>
-          <th>Comment</th>
-          <th></th>
+          <th>Sl No</th><th>Report Name</th><th>Model Name</th><th>Development</th><th>TCO</th><th>BA validation</th><th>Feedback Implementation</th><th>BA Sign-off</th><th>BU Live</th><th>Completion %</th><th>Status</th><th>TCO Planned date</th><th>TCO Actual Date</th><th>BU Live Planned date</th><th>BU Live actual date</th><th>Open Feedback count</th><th>Comment</th><th>Last edited</th><th>Flag</th>
         </tr>
       </thead>
       <tbody id="rows"></tbody>
     </table>
-    <table id="xlTable" class="xl">
-      <thead>
-        <tr>
-          <th>Sl No</th><th>Report Name</th><th>Model Name</th><th>Development</th><th>TCO</th><th>BA validation</th><th>Feedback Implementation</th><th>BA Sign-off</th><th>BU Live</th><th>Completion %</th><th>Status</th><th>TCO Planned date</th><th>TCO Actual Date</th><th>BU Live Planned date</th><th>BU Live actual date</th><th>Open Feedback count</th><th>Comment</th><th></th>
-        </tr>
-      </thead>
-      <tbody id="xlRows"></tbody>
-    </table>
     <div class="empty" id="msg">Loading reports…</div>
   </div>
-  <p class="note" id="note">Click a stage cell to change it. Import Excel updates reports with the same name and adds new ones; nothing is deleted. </p>
+  <p class="note" id="note"></p>
 </div>
 
-<dialog id="dlg" aria-labelledby="dlgTitle">
+<dialog id="impDlg" class="narrow" aria-labelledby="impTitle">
   <div class="dlg">
-    <h2 id="dlgTitle">Edit report</h2>
-    <div class="grid2">
-      <label>Report name<input type="text" id="fName"></label>
-      <label>Model name<input type="text" id="fModelIn" list="modelList"><datalist id="modelList"></datalist></label>
-    </div>
-    <fieldset>
-      <legend>Stages completed</legend>
-      <div class="checks" id="fStages"></div>
-    </fieldset>
-    <div class="grid2">
-      <label>TCO planned<input type="date" id="fTcoP"></label>
-      <label>TCO actual<input type="date" id="fTcoA"></label>
-      <label>BU live planned<input type="date" id="fLiveP"></label>
-      <label>BU live actual<input type="date" id="fLiveA"></label>
-    </div>
-    <label>Open feedback count<input type="number" min="0" id="fFb"></label>
-    <label>Comment<textarea id="fCmt"></textarea></label>
+    <h2 id="impTitle">Import Excel</h2>
+    <div id="impBody"></div>
     <div class="dlgfoot">
-      <button class="btn danger" id="delBtn">Delete report</button>
-      <div class="r">
-        <button class="btn" id="cancelBtn">Cancel</button>
-        <button class="btn primary" id="saveBtn">Save changes</button>
-      </div>
+      <button class="btn" id="impCancel">Cancel</button>
+      <button class="btn primary" id="impGo">Import</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="auditDlg" aria-labelledby="auditTitle">
+  <div class="dlg">
+    <h2 id="auditTitle">Audit trail (latest 300 changes)</h2>
+    <div class="auditwrap"><table class="au"><thead><tr><th>When</th><th>Modified by</th><th>Report</th><th>Column</th><th>Old value</th><th>New value</th><th>Source</th></tr></thead><tbody id="auditRows"></tbody></table></div>
+    <div class="dlgfoot">
+      <button class="btn" id="auditXls">Download as Excel</button>
+      <button class="btn primary" id="auditClose">Close</button>
     </div>
   </div>
 </dialog>
@@ -247,248 +169,169 @@ legend{font-weight:600;font-size:13.5px;padding:0 6px}
 
 <script>
 (function(){
-  // ====== PASTE YOUR FIREBASE SETTINGS HERE (see setup steps) ======
+  // ====== PASTE YOUR FIREBASE SETTINGS HERE ======
   var FIREBASE_CONFIG={
     apiKey:"AIzaSyARbrIe254yD39gKOfGZ-63NGpv9Oxe-M0",
     authDomain:"project-tracker-5b55d.firebaseapp.com",
     projectId:"project-tracker-5b55d",
     appId:"1:761777463907:web:6017a52ddcbe0e7cfa0e56"
   };
-  // =================================================================
+  // Only this Google account sees Import and Audit trail. The Firestore rules enforce the same.
+  var ADMIN_EMAIL='samapti.das3007@gmail.com';
+  // ================================================
 
-  var STAGES=[
-    {k:'dev',label:'Development',short:'Dev'},
-    {k:'tco',label:'TCO',short:'TCO'},
-    {k:'ba',label:'BA validation',short:'BA'},
-    {k:'fb',label:'Feedback implementation',short:'Fdb'},
-    {k:'so',label:'BA sign-off',short:'Sign'},
-    {k:'live',label:'BU live',short:'Live'}
-  ];
-  var STATUS_BY_LAST=['Dev WIP','TCO WIP','BA Validation WIP','Feedback WIP','Awaiting BA sign-off','BU Live'];
-  var STATUS_ORDER=['BU Live','Awaiting BA sign-off','Feedback WIP','BA Validation WIP','TCO WIP','Dev WIP','TBS'];
+  var STATUSES=['TBS','Dev WIP','TCO WIP','BA Validation WIP','Feedback WIP','Awaiting BA sign-off','BU Live'];
+  var FLOW=STATUSES.slice(1);
+  var STAGES=[{k:'dev',label:'Development'},{k:'tco',label:'TCO'},{k:'ba',label:'BA validation'},{k:'fb',label:'Feedback implementation'},{k:'so',label:'BA sign-off'},{k:'live',label:'BU live'}];
   var COLORS={'BU Live':'#0f6b57','Awaiting BA sign-off':'#2f8f78','Feedback WIP':'#6aae9a','BA Validation WIP':'#d9b25a','TCO WIP':'#c98a1b','Dev WIP':'#b3682a','TBS':'#9aa7a1'};
+  var FIELD_LABEL={sl:'Sl No',model:'Model Name',status:'Status',tcoPlanned:'TCO Planned date',tcoActual:'TCO Actual Date',livePlanned:'BU Live Planned date',liveActual:'BU Live actual date',openFeedback:'Open Feedback count',comment:'Comment'};
+  var IMPORT_FIELDS=['sl','model','status','tcoPlanned','tcoActual','livePlanned','liveActual','openFeedback','comment'];
 
-  var db=null, user=null, auth=null, canWrite=false, reports=[], loaded=false, editingId=null, confirmDel=false;
+  var db=null,auth=null,user=null,reports=[],loaded=false,pendingRender=false,pendingImport=null;
   var filt={q:'',model:'',status:'',late:false};
-  var view='excel';
-  var queues={};
 
   function $(id){return document.getElementById(id)}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function pad(n){return n<10?'0'+n:''+n}
   function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
-  var TODAY=iso(new Date());
   var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var TODAY=iso(new Date());
   function parse(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
-  function fmt(s){if(!s)return '';var d=parse(s);return d.getDate()+' '+MON[d.getMonth()]}
   function fmtDash(s){if(!s)return '';var d=parse(s);return d.getDate()+'-'+MON[d.getMonth()]}
+  function fmtTs(t){if(!t||!t.toDate)return '';var d=t.toDate();return d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()+', '+pad(d.getHours())+':'+pad(d.getMinutes())}
   function diff(a,b){return Math.round((parse(a)-parse(b))/864e5)}
+  function toast(t){var el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){el.classList.remove('show')},2600)}
 
-  function lastIdx(r){var l=-1;STAGES.forEach(function(s,i){if(r.stages&&r.stages[s.k])l=i});return l}
-  function doneCount(r){return STAGES.filter(function(s){return r.stages&&r.stages[s.k]}).length}
-  function pct(r){return Math.round(doneCount(r)/STAGES.length*100)}
-  function status(r){var l=lastIdx(r);return l<0?'TBS':STATUS_BY_LAST[l]}
-  function risks(r){
-    var out=[];
-    if(!(r.stages&&r.stages.tco)&&r.tcoPlanned){var d=diff(TODAY,r.tcoPlanned);if(d>0)out.push({lvl:'late',txt:'TCO '+d+'d late'})}
-    if(!(r.stages&&r.stages.live)&&r.livePlanned){var e=diff(TODAY,r.livePlanned);if(e>0)out.push({lvl:'late',txt:'Go-live '+e+'d late'});else if(e>=-3)out.push({lvl:'soon',txt:e===0?'Go-live due today':'Go-live in '+(-e)+'d'})}
+  function canEdit(){return !!user}
+  function isAdmin(){return !!(user&&user.email&&user.email.toLowerCase()===ADMIN_EMAIL.toLowerCase())}
+
+  // ---------- status rules (colour rule lives in stageClass; change it here later) ----------
+  function status(r){return r.status||'TBS'}
+  function idxOf(st){return FLOW.indexOf(st)}
+  function pct(r){return Math.round((idxOf(status(r))+1)/STAGES.length*100)}
+  function stageClass(li,i){if(li<0)return 's-tbs';if(i<=li)return 's-done';if(i===li+1)return 's-wip';return 's-tbs'}
+  function flags(r){
+    var out=[],li=idxOf(status(r));
+    var tcoDone=!!r.tcoActual||li>=1,liveDone=!!r.liveActual||li>=5;
+    if(!tcoDone&&r.tcoPlanned){var d=diff(TODAY,r.tcoPlanned);if(d>0)out.push({lvl:'late',txt:'TCO '+d+'d late'})}
+    if(!liveDone&&r.livePlanned){var e=diff(TODAY,r.livePlanned);if(e>0)out.push({lvl:'late',txt:'Go-live '+e+'d late'});else if(e>=-3)out.push({lvl:'soon',txt:e===0?'Go-live due today':'Go-live in '+(-e)+'d'})}
     return out;
   }
-  function isLate(r){return risks(r).some(function(x){return x.lvl==='late'})}
+  function isLate(r){return flags(r).some(function(x){return x.lvl==='late'})}
 
-  function toast(t){var el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){el.classList.remove('show')},2200)}
-
-  // ---------- write ----------
-  function save(r){
-    if(!db)return Promise.reject(new Error('Not connected'));
-    var id=r.id;
-    var body={sl:r.sl,name:r.name,model:r.model,stages:r.stages,tcoPlanned:r.tcoPlanned||'',tcoActual:r.tcoActual||'',livePlanned:r.livePlanned||'',liveActual:r.liveActual||'',openFeedback:r.openFeedback||0,comment:r.comment||''};
-    var prev=queues[id]||Promise.resolve();
-    var next=prev.catch(function(){}).then(function(){return db.doc('reports/'+id).set(body)});
-    queues[id]=next;
-    return next;
-  }
-  function failMsg(e){toast(e&&(e.code==='invalid_argument'||e.code==='permission-denied')?'You do not have permission to edit':'Could not save. Try again.')}
-
-  function toggleStage(id,k){
+  // ---------- editing with audit trail ----------
+  function editField(id,field,val){
+    if(!user||!db)return;
     var r=reports.find(function(x){return x.id===id});if(!r)return;
-    var c=JSON.parse(JSON.stringify(r));
-    c.stages[k]=!c.stages[k];
-    if(k==='tco'){c.tcoActual=c.stages.tco?(c.tcoActual||TODAY):''}
-    if(k==='live'){c.liveActual=c.stages.live?(c.liveActual||TODAY):''}
-    save(c).then(function(){toast('Saved')}).catch(failMsg);
+    var old=r[field]==null?'':String(r[field]);
+    if(val===old)return;
+    var ts=firebase.firestore.FieldValue.serverTimestamp(),by=user.email;
+    var upd={};upd[field]=val;upd.modifiedBy=by;upd.modifiedAt=ts;upd.lastField=field;
+    var batch=db.batch();
+    batch.update(db.collection('reports').doc(id),upd);
+    batch.set(db.collection('audit').doc(),{reportId:id,reportName:r.name,field:FIELD_LABEL[field]||field,oldValue:old,newValue:val,modifiedBy:by,modifiedAt:ts,action:'edit'});
+    batch.commit().then(function(){toast('Saved')}).catch(function(e){
+      toast(e&&e.code==='permission-denied'?'You do not have permission to edit':'Could not save. Try again.');
+      renderTable();
+    });
   }
 
   // ---------- render ----------
   function filtered(){
     return reports.filter(function(r){
-      if(filt.q&&(r.name+' '+r.model+' '+(r.comment||'')).toLowerCase().indexOf(filt.q.toLowerCase())<0)return false;
+      if(filt.q&&(r.name+' '+(r.model||'')+' '+(r.comment||'')).toLowerCase().indexOf(filt.q.toLowerCase())<0)return false;
       if(filt.model&&r.model!==filt.model)return false;
       if(filt.status&&status(r)!==filt.status)return false;
       if(filt.late&&!isLate(r))return false;
       return true;
     });
   }
-  var CHECK='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
-
   function renderStats(){
     var total=reports.length;
     var live=reports.filter(function(r){return status(r)==='BU Live'}).length;
-    var tbs=reports.filter(function(r){return status(r)==='TBS'}).length;
-    var prog=total-live-tbs;
-    var late=reports.filter(isLate).length;
+    var tbs=reports.filter(function(r){return idxOf(status(r))<0}).length;
+    var prog=total-live-tbs,late=reports.filter(isLate).length;
     var avg=total?Math.round(reports.reduce(function(a,r){return a+pct(r)},0)/total):0;
     function s(n,l,c){return '<div class="stat '+(c||'')+'"><b>'+n+'</b><span>'+l+'</span></div>'}
     $('stats').innerHTML=s(total,'Reports')+s(live,'Live with business')+s(prog,'In progress')+s(tbs,'Not started')+s(late,'Running late','late')+s(avg+'%','Overall complete');
     var bar='',leg='';
-    STATUS_ORDER.forEach(function(st){
-      var n=reports.filter(function(r){return status(r)===st}).length;
-      if(!n)return;
+    STATUSES.slice().reverse().forEach(function(st){
+      var n=reports.filter(function(r){return status(r)===st}).length;if(!n)return;
       bar+='<i style="width:'+(n/total*100)+'%;background:'+COLORS[st]+'" title="'+esc(st)+': '+n+'"></i>';
       leg+='<span><em style="background:'+COLORS[st]+'"></em>'+esc(st)+' '+n+'</span>';
     });
     $('bar').innerHTML=bar;$('legend').innerHTML=leg;
   }
-
-  function dateCell(p,a){
-    var h='<div class="dates"><div class="p">'+(p?'Plan '+esc(fmt(p)):'Plan -')+'</div>';
-    if(a){var d=p?diff(a,p):0;h+='<div class="a">Actual '+esc(fmt(a))+(d>0?' <span class="slip">+'+d+'d</span>':'')+'</div>'}
-    else h+='<div class="p">Actual -</div>';
-    return h+'</div>';
+  function renderFilters(){
+    var models=[];reports.forEach(function(r){if(r.model&&models.indexOf(r.model)<0)models.push(r.model)});models.sort();
+    $('fModel').innerHTML='<option value="">All models</option>'+models.map(function(x){return '<option'+(x===filt.model?' selected':'')+' value="'+esc(x)+'">'+esc(x)+'</option>'}).join('');
+    $('fStatus').innerHTML='<option value="">All statuses</option>'+STATUSES.map(function(x){return '<option'+(x===filt.status?' selected':'')+' value="'+esc(x)+'">'+esc(x)+'</option>'}).join('');
   }
-
-  function renderRows(){
-    var list=filtered();
-    var html='';
+  function dateCell(r,f,e){
+    if(e)return '<td class="c"><input type="date" class="cin" data-id="'+esc(r.id)+'" data-f="'+f+'" value="'+esc(r[f]||'')+'" aria-label="'+esc(FIELD_LABEL[f])+' for '+esc(r.name)+'"></td>';
+    return '<td class="c">'+esc(fmtDash(r[f]))+'</td>';
+  }
+  function renderTable(){
+    pendingRender=false;
+    var list=filtered(),e=canEdit(),html='';
     list.forEach(function(r){
-      var st=status(r),rk=risks(r),l=lastIdx(r);
-      var pipe='';
-      STAGES.forEach(function(s,i){
-        var on=!!(r.stages&&r.stages[s.k]);
-        var nxt=!on&&l>=0&&i===l+1;
-        pipe+='<button class="st'+(on?' on':'')+(nxt?' next':'')+'" data-id="'+esc(r.id)+'" data-k="'+s.k+'" aria-pressed="'+on+'" aria-label="'+esc(r.name)+': '+s.label+(on?' done':' not done')+'" title="'+s.label+'"'+(canWrite?'':' disabled')+'>'+(on?CHECK:'')+'</button>';
-      });
-      var badge='<span class="badge'+(st==='BU Live'?' live':st==='TBS'?' tbs':'')+'">'+esc(st)+'</span>';
-      rk.forEach(function(x){badge+='<span class="risk '+x.lvl+'">'+esc(x.txt)+'</span>'});
-      var fb=+r.openFeedback||0;
-      html+='<tr><td class="num">'+esc(r.sl)+'</td>'+
-        '<td><div class="rname">'+esc(r.name)+'</div><div class="rmodel">'+esc(r.model)+'</div></td>'+
-        '<td><div class="pipe">'+pipe+'</div></td>'+
-        '<td class="pct">'+pct(r)+'%</td>'+
-        '<td>'+badge+'</td>'+
-        '<td>'+dateCell(r.tcoPlanned,r.tcoActual)+'</td>'+
-        '<td>'+dateCell(r.livePlanned,r.liveActual)+'</td>'+
-        '<td class="fb'+(fb>0?' some':'')+'">'+fb+'</td>'+
-        '<td class="cmt">'+esc(r.comment||'')+'</td>'+
-        '<td>'+(canWrite?'<button class="edit" data-edit="'+esc(r.id)+'">Edit</button>':'')+'</td></tr>';
+      var st=status(r),li=idxOf(st),id=esc(r.id);
+      var cells=STAGES.map(function(s,i){var c=stageClass(li,i);return '<td class="stg '+c+'" title="'+esc(s.label)+': '+(c==='s-done'?'Completed':c==='s-wip'?'WIP':'TBS')+'"></td>'}).join('');
+      var stCell;
+      if(e){
+        var opts=STATUSES.slice();if(opts.indexOf(st)<0)opts.push(st);
+        stCell='<select class="cin" data-id="'+id+'" data-f="status" aria-label="Status for '+esc(r.name)+'">'+opts.map(function(o){return '<option'+(o===st?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select>';
+      }else stCell=esc(st);
+      var cmt=e?'<input type="text" class="cin" maxlength="500" data-id="'+id+'" data-f="comment" value="'+esc(r.comment||'')+'" aria-label="Comment for '+esc(r.name)+'">':esc(r.comment||'');
+      var last=r.modifiedAt?'<div>'+esc(fmtTs(r.modifiedAt))+'</div><div class="small">'+esc((r.modifiedBy||'').split('@')[0])+'</div>':'';
+      var fl=flags(r).map(function(x){return '<div class="risk '+x.lvl+'">'+esc(x.txt)+'</div>'}).join('');
+      html+='<tr><td class="c">'+esc(r.sl)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.model||'')+'</td>'+cells+
+        '<td class="c">'+pct(r)+'%</td><td>'+stCell+'</td>'+
+        '<td class="c">'+esc(fmtDash(r.tcoPlanned))+'</td>'+dateCell(r,'tcoActual',e)+
+        '<td class="c">'+esc(fmtDash(r.livePlanned))+'</td>'+dateCell(r,'liveActual',e)+
+        '<td class="c">'+(+r.openFeedback||'')+'</td><td>'+cmt+'</td><td>'+last+'</td><td>'+fl+'</td></tr>';
     });
     $('rows').innerHTML=html;
-    renderExcel(list);
     var msg=$('msg');
     if(!loaded){msg.style.display='block';msg.innerHTML='Loading reports…'}
-    else if(!reports.length){msg.style.display='block';msg.innerHTML='<b>No reports yet</b>Add your first report or import your Excel file.'+(canWrite?'<br><button class="btn primary" id="seedBtn" style="margin-top:12px">Load the 10 starter reports</button>':'')}
+    else if(!reports.length){msg.style.display='block';msg.innerHTML='<b>No reports yet</b>'+(isAdmin()?'Click Import Excel to load your delivery plan.':'The delivery plan has not been loaded yet.')}
     else if(!list.length){msg.style.display='block';msg.innerHTML='<b>No reports match these filters</b>Clear the search or filters to see all reports.'}
     else msg.style.display='none';
     $('count').textContent=loaded?('Showing '+list.length+' of '+reports.length):'';
   }
-
-  function renderExcel(list){
-    var x=view==='excel';
-    $('trTable').style.display=x?'none':'';
-    $('xlTable').style.display=x?'':'none';
-    $('xlRows').innerHTML=list.map(function(r){
-      var s=r.stages||{},zero=lastIdx(r)<0,li=lastIdx(r);
-      var cells=STAGES.map(function(st,i){var cls=s[st.k]?'s-done':(!zero&&i===li+1?'s-wip':'s-tbs');
-        var v='';
-        return '<td class="c '+cls+'"><button class="xc" data-id="'+esc(r.id)+'" data-k="'+st.k+'" aria-label="'+esc(r.name)+': '+st.label+(s[st.k]?' done':' not done')+'"'+(canWrite?'':' disabled')+'>'+v+'</button></td>';
-      }).join('');
-      var fb=+r.openFeedback||0;
-      return '<tr><td class="c">'+esc(r.sl)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.model)+'</td>'+cells+
-        '<td class="c">'+pct(r)+'%</td><td>'+esc(status(r))+'</td>'+
-        '<td class="c">'+esc(fmtDash(r.tcoPlanned))+'</td><td class="c">'+esc(fmtDash(r.tcoActual))+'</td>'+
-        '<td class="c">'+esc(fmtDash(r.livePlanned))+'</td><td class="c">'+esc(fmtDash(r.liveActual))+'</td>'+
-        '<td class="c">'+(fb||'')+'</td><td class="wrap">'+esc(r.comment||'')+'</td>'+
-        '<td>'+(canWrite?'<button class="edit" data-edit="'+esc(r.id)+'">Edit</button>':'')+'</td></tr>';
-    }).join('');
-  }
-  function renderFilters(){
-    var models=[];reports.forEach(function(r){if(r.model&&models.indexOf(r.model)<0)models.push(r.model)});models.sort();
-    var m=$('fModel'),cur=filt.model;
-    m.innerHTML='<option value="">All models</option>'+models.map(function(x){return '<option'+(x===cur?' selected':'')+' value="'+esc(x)+'">'+esc(x)+'</option>'}).join('');
-    var s=$('fStatus');
-    s.innerHTML='<option value="">All statuses</option>'+STATUS_ORDER.map(function(x){return '<option'+(x===filt.status?' selected':'')+' value="'+esc(x)+'">'+esc(x)+'</option>'}).join('');
-    $('modelList').innerHTML=models.map(function(x){return '<option value="'+esc(x)+'">'}).join('');
-  }
-  function renderAll(){renderStats();renderFilters();renderRows();$('addBtn').disabled=!(db&&canWrite);$('importBtn').disabled=!(db&&canWrite)}
-
-  // ---------- dialog ----------
-  function openDlg(id){
-    editingId=id;confirmDel=false;
-    var r=id?reports.find(function(x){return x.id===id}):null;
-    $('dlgTitle').textContent=r?'Edit report':'Add report';
-    $('fName').value=r?r.name:'';
-    $('fModelIn').value=r?r.model:'';
-    $('fTcoP').value=r?r.tcoPlanned||'':'';
-    $('fTcoA').value=r?r.tcoActual||'':'';
-    $('fLiveP').value=r?r.livePlanned||'':'';
-    $('fLiveA').value=r?r.liveActual||'':'';
-    $('fFb').value=r?(r.openFeedback||0):0;
-    $('fCmt').value=r?r.comment||'':'';
-    $('fStages').innerHTML=STAGES.map(function(s){return '<label><input type="checkbox" data-sk="'+s.k+'"'+(r&&r.stages&&r.stages[s.k]?' checked':'')+'> '+esc(s.label)+'</label>'}).join('');
-    $('delBtn').style.display=r?'':'none';
-    $('delBtn').textContent='Delete report';
-    $('dlg').showModal();
-  }
-  function saveDlg(){
-    var name=$('fName').value.trim();
-    if(!name){toast('Enter a report name');$('fName').focus();return}
-    var stages={};
-    document.querySelectorAll('#fStages input').forEach(function(c){stages[c.getAttribute('data-sk')]=c.checked});
-    var existing=editingId?reports.find(function(x){return x.id===editingId}):null;
-    var maxSl=reports.reduce(function(a,r){return Math.max(a,+r.sl||0)},0);
-    var r={
-      id:editingId||('r'+Date.now()),
-      sl:existing?existing.sl:maxSl+1,
-      name:name,model:$('fModelIn').value.trim(),stages:stages,
-      tcoPlanned:$('fTcoP').value,tcoActual:$('fTcoA').value,
-      livePlanned:$('fLiveP').value,liveActual:$('fLiveA').value,
-      openFeedback:Math.max(0,parseInt($('fFb').value,10)||0),comment:$('fCmt').value.trim()
-    };
-    save(r).then(function(){toast('Saved');$('dlg').close()}).catch(failMsg);
-  }
-  function deleteDlg(){
-    if(!confirmDel){confirmDel=true;$('delBtn').textContent='Confirm delete';return}
-    db.doc('reports/'+editingId).delete().then(function(){toast('Deleted');$('dlg').close()}).catch(failMsg);
+  function renderAll(){renderStats();renderFilters();renderTable()}
+  function setAuthUi(){
+    $('authBtn').textContent=user?'Sign out ('+(user.email||'')+')':'Sign in with Google';
+    $('importBtn').hidden=!isAdmin();$('auditBtn').hidden=!isAdmin();
+    $('note').textContent=user?'Change Status, TCO Actual Date, BU Live actual date or Comment directly in the table. Every change is saved with your email and the time.':'Anyone with this link can view. Sign in with Google to update Status, dates and comments.';
   }
 
   // ---------- export ----------
+  function download(name,data,mime){
+    var blob=new Blob([data],{type:mime}),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+  }
+  var XLSX_MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  function writeXlsx(name,sheet,rows,widths,pctCol){
+    var ws=XLSX.utils.aoa_to_sheet(rows);
+    if(pctCol){for(var i=1;i<rows.length;i++){var c=ws[pctCol+(i+1)];if(c)c.z='0%'}}
+    ws['!cols']=widths.map(function(w){return {wch:w}});
+    var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,sheet);
+    download(name,new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'})),XLSX_MIME);
+  }
   function exportXlsx(){
-    var sorted=reports.slice().sort(function(a,b){return (+a.sl||0)-(+b.sl||0)});
-    var head=['Sl No','Report Name','Model Name','Development','TCO','BA validation','Feedback Implementation','BA Sign-off','BU Live','Completion %','Status','TCO Planned date','TCO Actual Date','BU Live Planned date','BU Live actual date','Open Feedback count','Comment'];
-    var rows=[head];
-    sorted.forEach(function(r){
-      var s=r.stages||{};
-      rows.push([r.sl,r.name,r.model,s.dev?1:(lastIdx(r)<0?0:''),s.tco?1:'',s.ba?1:'',s.fb?1:'',s.so?1:'',s.live?1:'',pct(r)/100,status(r),fmtDash(r.tcoPlanned),fmtDash(r.tcoActual),fmtDash(r.livePlanned),fmtDash(r.liveActual),r.openFeedback||'',r.comment||'']);
+    if(!window.XLSX){toast('Excel writer did not load. Reload and try again.');return}
+    var rows=[['Sl No','Report Name','Model Name','Development','TCO','BA validation','Feedback Implementation','BA Sign-off','BU Live','Completion %','Status','TCO Planned date','TCO Actual Date','BU Live Planned date','BU Live actual date','Open Feedback count','Comment']];
+    reports.slice().sort(function(a,b){return (+a.sl||0)-(+b.sl||0)}).forEach(function(r){
+      var li=idxOf(status(r));
+      var st=STAGES.map(function(s,i){return i<=li?1:(i===0&&li<0?0:'')});
+      rows.push([r.sl,r.name,r.model||''].concat(st,[pct(r)/100,status(r),fmtDash(r.tcoPlanned),fmtDash(r.tcoActual),fmtDash(r.livePlanned),fmtDash(r.liveActual),r.openFeedback||'',r.comment||'']));
     });
-    try{
-      var data,name,mime;
-      if(window.XLSX){
-        var ws=XLSX.utils.aoa_to_sheet(rows);
-        for(var i=1;i<rows.length;i++){var c=ws['J'+(i+1)];if(c)c.z='0%'}
-        ws['!cols']=[{wch:6},{wch:18},{wch:18},{wch:12},{wch:6},{wch:14},{wch:22},{wch:12},{wch:9},{wch:12},{wch:22},{wch:16},{wch:16},{wch:18},{wch:18},{wch:18},{wch:30}];
-        var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Delivery tracker');
-        data=new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}));name='report-delivery-tracker.xlsx';mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-      }else{
-        data=rows.map(function(row){return row.map(function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')}).join('\n');name='report-delivery-tracker.csv';mime='text/csv';
-      }
-      var blob=new Blob([data],{type:mime}),a=document.createElement('a');
-      a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
-      setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
-      toast('Export ready');
-    }catch(err){toast('Could not export')}
+    try{writeXlsx('report-delivery-tracker.xlsx','Delivery tracker',rows,[6,18,18,12,6,14,22,12,9,12,22,16,16,18,18,18,30],'J');toast('Export ready')}catch(err){toast('Could not export')}
   }
 
-  // ---------- import ----------
+  // ---------- import (owner only) ----------
   function norm(h){return String(h==null?'':h).toLowerCase().replace(/[^a-z0-9]/g,'')}
   function toIso(v){
     if(v==null||v==='')return '';
@@ -497,96 +340,120 @@ legend{font-weight:600;font-size:13.5px;padding:0 6px}
     var s=String(v).trim();
     if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);
     var m=s.match(/^(\d{1,2})[-\/ ]([A-Za-z]{3})[a-z]*(?:[-\/ ,]+(\d{2,4}))?$/);
-    if(m){
-      var mi=MON.map(function(x){return x.toLowerCase()}).indexOf(m[2].toLowerCase());
-      if(mi>=0){var y=m[3]?(m[3].length===2?2000+(+m[3]):+m[3]):new Date().getFullYear();return y+'-'+pad(mi+1)+'-'+pad(+m[1])}
-    }
+    if(m){var mi=MON.map(function(x){return x.toLowerCase()}).indexOf(m[2].toLowerCase());
+      if(mi>=0){var y=m[3]?(m[3].length===2?2000+(+m[3]):+m[3]):new Date().getFullYear();return y+'-'+pad(mi+1)+'-'+pad(+m[1])}}
     var d=new Date(s);return isNaN(d)?'':iso(d);
   }
-  function truthy(v){if(v==null)return false;var s=String(v).trim().toLowerCase();return s==='1'||s==='yes'||s==='y'||s==='x'||s==='true'||s==='done'||s==='\u2713'}
-  function importFile(file){
+  function truthy(v){if(v==null)return false;var s=String(v).trim().toLowerCase();return s==='1'||s==='yes'||s==='y'||s==='x'||s==='true'||s==='done'}
+  function normStatus(v){var n=norm(v);if(!n)return '';for(var i=0;i<STATUSES.length;i++){if(norm(STATUSES[i])===n)return STATUSES[i]}return ''}
+
+  function readImport(file){
     if(!file)return;
     if(!window.XLSX){toast('Excel reader did not load. Reload and try again.');return}
     var fr=new FileReader();
     fr.onload=function(){
       try{
         var wb=XLSX.read(new Uint8Array(fr.result),{type:'array'});
-        var ws=wb.Sheets[wb.SheetNames[0]];
-        var rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
+        var rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
         var hi=-1;
         for(var i=0;i<rows.length;i++){if(rows[i].some(function(c){return norm(c)==='reportname'})){hi=i;break}}
         if(hi<0){toast('Could not find a Report Name column');return}
         var idx={};rows[hi].forEach(function(c,j){var n=norm(c);if(n&&!(n in idx))idx[n]=j});
         var g=function(row,n){return n in idx?row[idx[n]]:''};
         var maxSl=reports.reduce(function(a,r){return Math.max(a,+r.sl||0)},0);
-        var jobs=[],added=0,updated=0;
+        var jobs=[];
         rows.slice(hi+1).forEach(function(row,n){
-          var name=String(g(row,'reportname')||'').trim();
-          if(!name)return;
-          var ex=reports.find(function(x){return x.name.trim().toLowerCase()===name.toLowerCase()});
-          var sl=parseInt(g(row,'slno'),10)||(ex?ex.sl:++maxSl);
-          jobs.push({
-            id:ex?ex.id:'r'+Date.now()+'_'+n,sl:sl,name:name,model:String(g(row,'modelname')||'').trim(),
-            stages:{dev:truthy(g(row,'development')),tco:truthy(g(row,'tco')),ba:truthy(g(row,'bavalidation')),fb:truthy(g(row,'feedbackimplementation')),so:truthy(g(row,'basignoff')),live:truthy(g(row,'bulive'))},
+          var name=String(g(row,'reportname')||'').trim();if(!name)return;
+          var ex=reports.find(function(x){return String(x.name).trim().toLowerCase()===name.toLowerCase()});
+          var ticks=['development','tco','bavalidation','feedbackimplementation','basignoff','bulive'].map(function(k){return truthy(g(row,k))});
+          var last=-1;ticks.forEach(function(t,j){if(t)last=j});
+          var st=normStatus(g(row,'status'))||(last<0?'TBS':FLOW[last]);
+          var nd={sl:parseInt(g(row,'slno'),10)||(ex?ex.sl:++maxSl),name:name,model:String(g(row,'modelname')||'').trim(),status:st,
             tcoPlanned:toIso(g(row,'tcoplanneddate')),tcoActual:toIso(g(row,'tcoactualdate')),
             livePlanned:toIso(g(row,'buliveplanneddate')),liveActual:toIso(g(row,'buliveactualdate')),
-            openFeedback:parseInt(g(row,'openfeedbackcount'),10)||0,comment:String(g(row,'comment')||'').trim()
-          });
-          if(ex)updated++;else added++;
+            openFeedback:parseInt(g(row,'openfeedbackcount'),10)||0,comment:String(g(row,'comment')||'').trim()};
+          var changes=[];
+          if(ex){IMPORT_FIELDS.forEach(function(f){var a=ex[f]==null?'':String(ex[f]),b=String(nd[f]);if(a!==b&&!(f==='openFeedback'&&a===''&&b==='0'))changes.push({field:f,oldValue:a,newValue:b})})}
+          jobs.push({id:ex?ex.id:'r'+Date.now()+'_'+n,isNew:!ex,data:nd,changes:changes});
         });
         if(!jobs.length){toast('No reports found in the file');return}
-        var p=Promise.resolve();
-        jobs.forEach(function(r){p=p.then(function(){return save(r)})});
-        p.then(function(){toast('Imported '+jobs.length+' reports: '+added+' new, '+updated+' updated')}).catch(failMsg);
+        var nNew=jobs.filter(function(j){return j.isNew}).length;
+        var nChg=jobs.filter(function(j){return !j.isNew&&j.changes.length}).length;
+        var nFields=jobs.reduce(function(a,j){return a+j.changes.length},0);
+        var nSame=jobs.length-nNew-nChg;
+        pendingImport=jobs;
+        $('impBody').innerHTML='<p>'+jobs.length+' reports found in the file.</p><ul><li>'+nNew+' new</li><li>'+nChg+' existing with changes ('+nFields+' field changes)</li><li>'+nSame+' unchanged</li></ul><p class="small">Values in the file replace anything edited on this page for the same fields. Each change is recorded in the audit trail.</p>';
+        $('impGo').disabled=(nNew+nChg)===0;
+        $('impDlg').showModal();
       }catch(err){toast('Could not read this file')}
     };
     fr.readAsArrayBuffer(file);
   }
-  $('importBtn').addEventListener('click',function(){$('importFile').click()});
-  $('importFile').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];importFile(f);e.target.value=''});
+  function runImport(){
+    var jobs=pendingImport;if(!jobs||!isAdmin())return;
+    var ts=firebase.firestore.FieldValue.serverTimestamp(),by=user.email,ops=[];
+    jobs.forEach(function(j){
+      if(!j.isNew&&!j.changes.length)return;
+      var d={};Object.keys(j.data).forEach(function(k){d[k]=j.data[k]});
+      d.modifiedBy=by;d.modifiedAt=ts;d.lastField='import';
+      var ref=db.collection('reports').doc(j.id);
+      ops.push(function(b){b.set(ref,d,{merge:true})});
+      var base={reportId:j.id,reportName:j.data.name,modifiedBy:by,modifiedAt:ts,action:'import'};
+      if(j.isNew){ops.push(function(b){var a={};Object.keys(base).forEach(function(k){a[k]=base[k]});a.field='(new report)';a.oldValue='';a.newValue='';b.set(db.collection('audit').doc(),a)})}
+      else j.changes.forEach(function(c){ops.push(function(b){var a={};Object.keys(base).forEach(function(k){a[k]=base[k]});a.field=FIELD_LABEL[c.field]||c.field;a.oldValue=c.oldValue;a.newValue=c.newValue;b.set(db.collection('audit').doc(),a)})});
+    });
+    $('impGo').disabled=true;
+    var p=Promise.resolve();
+    for(var i=0;i<ops.length;i+=400){(function(chunk){p=p.then(function(){var b=db.batch();chunk.forEach(function(f){f(b)});return b.commit()})})(ops.slice(i,i+400))}
+    p.then(function(){toast('Import complete');$('impDlg').close();pendingImport=null})
+     .catch(function(e){toast(e&&e.code==='permission-denied'?'Only the owner can import':'Import failed. Try again.');$('impGo').disabled=false});
+  }
+
+  // ---------- audit viewer (owner only) ----------
+  var auditData=[];
+  function openAudit(){
+    if(!isAdmin())return;
+    db.collection('audit').orderBy('modifiedAt','desc').limit(300).get().then(function(snap){
+      auditData=snap.docs.map(function(d){return d.data()});
+      $('auditRows').innerHTML=auditData.length?auditData.map(function(a){
+        return '<tr><td>'+esc(fmtTs(a.modifiedAt))+'</td><td>'+esc(a.modifiedBy)+'</td><td>'+esc(a.reportName)+'</td><td>'+esc(a.field)+'</td><td>'+esc(a.oldValue)+'</td><td>'+esc(a.newValue)+'</td><td>'+esc(a.action)+'</td></tr>';
+      }).join(''):'<tr><td colspan="7">No changes recorded yet.</td></tr>';
+      $('auditDlg').showModal();
+    }).catch(function(){toast('Could not load the audit trail')});
+  }
+  function auditXls(){
+    if(!window.XLSX)return;
+    var rows=[['When','Modified by','Report','Column','Old value','New value','Source']];
+    auditData.forEach(function(a){rows.push([fmtTs(a.modifiedAt),a.modifiedBy,a.reportName,a.field,a.oldValue,a.newValue,a.action])});
+    writeXlsx('audit-trail.xlsx','Audit trail',rows,[20,30,18,22,20,20,10],null);
+  }
 
   // ---------- events ----------
-  document.addEventListener('click',function(e){
-    var t=e.target.closest('button');if(!t)return;
-    if((t.classList.contains('st')||t.classList.contains('xc'))&&!t.disabled){toggleStage(t.getAttribute('data-id'),t.getAttribute('data-k'))}
-    else if(t.hasAttribute('data-edit')){openDlg(t.getAttribute('data-edit'))}
+  document.addEventListener('change',function(e){
+    var t=e.target;
+    if(t&&t.classList&&t.classList.contains('cin')&&t.getAttribute('data-f'))editField(t.getAttribute('data-id'),t.getAttribute('data-f'),t.value);
   });
-  $('addBtn').addEventListener('click',function(){openDlg(null)});
+  document.addEventListener('focusout',function(e){
+    if(pendingRender&&e.target&&e.target.classList&&e.target.classList.contains('cin'))setTimeout(renderTable,0);
+  });
+  $('q').addEventListener('input',function(e){filt.q=e.target.value;renderTable()});
+  $('fModel').addEventListener('change',function(e){filt.model=e.target.value;renderTable()});
+  $('fStatus').addEventListener('change',function(e){filt.status=e.target.value;renderTable()});
+  $('fLate').addEventListener('click',function(e){filt.late=!filt.late;e.currentTarget.setAttribute('aria-pressed',filt.late);renderTable()});
   $('exportBtn').addEventListener('click',exportXlsx);
-  $('saveBtn').addEventListener('click',saveDlg);
-  $('cancelBtn').addEventListener('click',function(){$('dlg').close()});
-  $('delBtn').addEventListener('click',deleteDlg);
-  $('q').addEventListener('input',function(e){filt.q=e.target.value;renderRows()});
-  function setView(v){view=v;$('vExcel').setAttribute('aria-pressed',v==='excel');$('vCards').setAttribute('aria-pressed',v!=='excel');renderRows()}
-  $('vExcel').addEventListener('click',function(){setView('excel')});
-  $('vCards').addEventListener('click',function(){setView('cards')});
-  $('fModel').addEventListener('change',function(e){filt.model=e.target.value;renderRows()});
-  $('fStatus').addEventListener('change',function(e){filt.status=e.target.value;renderRows()});
-  $('fLate').addEventListener('click',function(e){filt.late=!filt.late;e.currentTarget.setAttribute('aria-pressed',filt.late);renderRows()});
+  $('importBtn').addEventListener('click',function(){$('importFile').click()});
+  $('importFile').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];readImport(f);e.target.value=''});
+  $('impCancel').addEventListener('click',function(){pendingImport=null;$('impDlg').close()});
+  $('impGo').addEventListener('click',runImport);
+  $('auditBtn').addEventListener('click',openAudit);
+  $('auditXls').addEventListener('click',auditXls);
+  $('auditClose').addEventListener('click',function(){$('auditDlg').close()});
 
   var td=new Date();
-  $('today').textContent='Today is '+td.getDate()+' '+MON[td.getMonth()]+' '+td.getFullYear()+'. Edits save for everyone with access.';
-  renderAll();
-
-  // ---------- seed ----------
-  function seed(){
-    var counts=[6,5,4,3,2,1,0,0,0,0],p=Promise.resolve();
-    counts.forEach(function(c,i){
-      var st={};STAGES.forEach(function(s,j){st[s.k]=j<c});
-      var r={id:'r'+(i<9?'00':'0')+(i+1),sl:i+1,name:'Report '+(i+1),model:i<6?'External Monthly':'External Weekly',stages:st,
-        tcoPlanned:'2026-11-'+pad(15+i),tcoActual:i<5?'2026-11-'+pad(16+i):'',
-        livePlanned:i<2?'2026-11-'+pad(29+i):'2026-12-'+pad(i-1),liveActual:i===0?'2026-11-30':'',openFeedback:0,comment:''};
-      p=p.then(function(){return save(r)});
-    });
-    p.then(function(){toast('Starter reports loaded')}).catch(failMsg);
-  }
-  document.addEventListener('click',function(e){if(e.target&&e.target.id==='seedBtn')seed()});
+  $('today').textContent='Today is '+td.getDate()+' '+MON[td.getMonth()]+' '+td.getFullYear()+'.';
+  setAuthUi();renderAll();
 
   // ---------- connect ----------
-  var NOTE_VIEW='Anyone with this link can view. Sign in with Google to update stages.';
-  var NOTE_EDIT='Click a stage cell to change it. Import Excel updates reports with the same name and adds new ones; nothing is deleted.';
-  function setAuthUi(){$('authBtn').textContent=canWrite?'Sign out'+(user&&user.email?' ('+user.email+')':''):'Sign in with Google';$('note').textContent=canWrite?NOTE_EDIT:NOTE_VIEW}
-  setAuthUi();
   var CONFIGURED=FIREBASE_CONFIG.apiKey&&FIREBASE_CONFIG.apiKey.indexOf('PASTE')!==0&&window.firebase;
   if(!CONFIGURED){
     loaded=true;$('authBtn').style.display='none';
@@ -597,18 +464,19 @@ legend{font-weight:600;font-size:13.5px;padding:0 6px}
   var timer=setTimeout(function(){if(!loaded){$('msg').style.display='block';$('msg').innerHTML='<b>Could not load reports</b>Check your internet connection and reload the page.'}},10000);
   try{
     firebase.initializeApp(FIREBASE_CONFIG);
-    db=firebase.firestore();
-    auth=firebase.auth();
-    auth.onAuthStateChanged(function(u){user=u;canWrite=!!u;setAuthUi();renderAll()});
+    db=firebase.firestore();auth=firebase.auth();
+    auth.onAuthStateChanged(function(u){user=u;setAuthUi();renderAll()});
     db.collection('reports').onSnapshot(function(snap){
       clearTimeout(timer);loaded=true;
-      reports=snap.docs.map(function(d){var x=d.data();x.id=d.id;x.stages=x.stages||{};return x}).sort(function(a,b){return (+a.sl||0)-(+b.sl||0)});
-      renderAll();
-    },function(err){clearTimeout(timer);loaded=true;$('msg').style.display='block';$('msg').innerHTML='<b>Could not load reports</b>Reload the page. If it keeps happening, check the Firestore rules allow reading.'});
+      reports=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x}).sort(function(a,b){return (+a.sl||0)-(+b.sl||0)});
+      renderStats();renderFilters();
+      var ae=document.activeElement;
+      if(ae&&ae.classList&&ae.classList.contains('cin')){pendingRender=true}else{renderTable()}
+    },function(){clearTimeout(timer);loaded=true;$('msg').style.display='block';$('msg').innerHTML='<b>Could not load reports</b>Reload the page. If it keeps happening, check the Firestore rules allow reading.'});
   }catch(err){clearTimeout(timer);loaded=true;$('msg').style.display='block';$('msg').innerHTML='<b>Could not connect</b>Check the Firebase settings in this file.'}
 
   $('authBtn').addEventListener('click',function(){
-    if(canWrite&&auth){auth.signOut().then(function(){toast('Signed out')});return}
+    if(user&&auth){auth.signOut().then(function(){toast('Signed out')});return}
     var provider=new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({prompt:'select_account'});
     auth.signInWithPopup(provider).then(function(){toast('Signed in')}).catch(function(err){
