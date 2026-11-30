@@ -80,9 +80,16 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 @media (max-width:640px){h1{font-size:24px}.stat b{font-size:28px}.count{margin-left:0;width:100%}}
+#loginGate{min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center}
+#loginGate .box{max-width:420px}
+#loginGate h1{margin-bottom:10px}
+#loginGate p{margin:0 0 20px}
+#loginGate[hidden],#loginGate [hidden]{display:none!important}
+body.locked .wrap,body.locked .subbar{display:none}
 </style>
 </head>
-<body>
+<body class="locked">
+<div id="loginGate"><div class="box"><h1>Feedback tracker</h1><p class="sub" id="lockMsg">Checking sign-in…</p><button class="btn primary" id="lockBtn" hidden>Sign in with Google</button></div></div>
 <div class="wrap">
   <header>
     <div>
@@ -468,26 +475,42 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   // ---------- connect ----------
   var CONFIGURED=FIREBASE_CONFIG.apiKey&&FIREBASE_CONFIG.apiKey.indexOf('PASTE')!==0&&window.firebase;
   if(!CONFIGURED){
+    document.body.classList.remove('locked');$('loginGate').hidden=true;
     loaded=true;$('authBtn').style.display='none';
     $('msg').style.display='block';
     $('msg').innerHTML='<b>Database not connected yet</b>Paste your Firebase settings into FIREBASE_CONFIG at the top of the script in this file, then reload.';
     return;
   }
-  var timer=setTimeout(function(){if(!loaded){$('msg').style.display='block';$('msg').innerHTML='<b>Could not load feedback</b>Check your internet connection and reload the page.'}},10000);
-  try{
-    firebase.initializeApp(FIREBASE_CONFIG);
-    db=firebase.firestore();auth=firebase.auth();
-    auth.onAuthStateChanged(function(u){user=u;if(!u)drafts={};if(u)logSignIn(u);setAuthUi();renderAll()});
-    db.collection('feedback').onSnapshot(function(snap){
+  var timer=null;
+  // ---------- sign-in required: nothing is shown or loaded until the person signs in ----------
+  var unsubs=[];
+  function listen(q,ok,err){unsubs.push(q.onSnapshot(ok,err))}
+  function stopListeners(){unsubs.forEach(function(u){try{u()}catch(e){}});unsubs=[]}
+  function lock(){document.body.classList.add('locked');$('loginGate').hidden=false;$('lockMsg').textContent='Sign in with your Google account to continue.';$('lockBtn').hidden=false}
+  function unlock(){document.body.classList.remove('locked');$('loginGate').hidden=true}
+  function startListeners(){
+    stopListeners();
+    clearTimeout(timer);timer=setTimeout(function(){if(!loaded){$('msg').style.display='block';$('msg').innerHTML='<b>Could not load feedback</b>Check your internet connection and reload the page.'}},10000);
+    listen(db.collection('feedback'),function(snap){
       clearTimeout(timer);loaded=true;
       items=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x}).sort(function(a,b){return (+a.sl||0)-(+b.sl||0)});
       renderStats();renderLists();renderFilters();
       var ae=document.activeElement;
       if(ae&&ae.classList&&ae.classList.contains('cin')){pendingRender=true}else{renderTable()}
     },function(){clearTimeout(timer);loaded=true;$('msg').style.display='block';$('msg').innerHTML='<b>Could not load feedback</b>Reload the page. If it keeps happening, check the Firestore rules allow reading.'});
-  }catch(err){clearTimeout(timer);loaded=true;$('msg').style.display='block';$('msg').innerHTML='<b>Could not connect</b>Check the Firebase settings in this file.'}
+  }
+  try{
+    firebase.initializeApp(FIREBASE_CONFIG);
+    db=firebase.firestore();auth=firebase.auth();
+    auth.onAuthStateChanged(function(u){
+      user=u;
+      if(u){unlock();logSignIn(u);startListeners()}
+      else{stopListeners();drafts={};items=[];loaded=false;lock()}
+      setAuthUi();renderAll();
+    });
+  }catch(err){$('lockMsg').textContent='Could not connect. Check the Firebase settings in this file.';clearTimeout(timer);loaded=true;$('msg').style.display='block';$('msg').innerHTML='<b>Could not connect</b>Check the Firebase settings in this file.'}
 
-  $('authBtn').addEventListener('click',function(){
+  function authClick(){
     if(user&&auth){auth.signOut().then(function(){toast('Signed out')});return}
     var provider=new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({prompt:'select_account'});
@@ -497,7 +520,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       if(err&&(err.code==='auth/popup-closed-by-user'||err.code==='auth/cancelled-popup-request'))return;
       toast('Could not sign in. Try again.');
     });
-  });
+  }
+  $('authBtn').addEventListener('click',authClick);
+  $('lockBtn').addEventListener('click',authClick);
 })();
 </script>
 </body>
