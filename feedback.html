@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Feedback tracker </title>
+<title>Feedback tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -172,7 +172,18 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   var ALIAS={slno:'sl',reportname:'report',market:'market',markettype:'marketType',timeframe:'timeframe',issuedescription:'issue',issuecategory:'catB',subcategory:'subCategory',priority:'priority',raisedon:'raisedOn',raisedby:'raisedBy',status:'status',bacomment:'baComment',devcomment:'devComment',eta:'eta',assignedto:'assignedTo',fixedon:'fixedOn',closedon:'closedOn'};
   // Columns anyone signed in can change (saved only when they click Submit changes)
   var EDIT={catB:1,subCategory:1,priority:1,status:1,baComment:1,devComment:1,eta:1,assignedTo:1,fixedOn:1,closedOn:1};
-  var LIST_ID={catB:'dl-catB',subCategory:'dl-sub',priority:'dl-pri',status:'dl-status',assignedTo:'dl-asg'};
+  var LIST_ID={subCategory:'dl-sub',assignedTo:'dl-asg'};
+  // Fixed lists for the dropdowns
+  var ENUM={
+    catB:['BI','React','Data'],
+    priority:['P1','P2','P3'],
+    status:['Open','WIP','Fixed','Closed','Reopened','Deferred']
+  };
+  function canon(k,v){var n=norm(v);if(!n)return '';var L=ENUM[k];for(var i=0;i<L.length;i++){if(norm(L[i])===n)return L[i]}return ''}
+  function enumOptions(k,v){
+    var opts=ENUM[k].slice();if(v&&opts.indexOf(v)<0)opts.push(v);
+    return (v?'':'<option value="">Select</option>')+opts.map(function(o){return '<option'+(o===v?' selected':'')+' value="'+esc(o)+'">'+esc(o)+'</option>'}).join('');
+  }
   var NOBLANK={catB:'Issue Category',priority:'Priority',status:'Status'};
 
   var db=null,auth=null,user=null,items=[],loaded=false,pendingImport=null,pendingRender=false,drafts={};
@@ -250,8 +261,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   }
   function uniq(k){var a=[];items.forEach(function(r){var v=r[k];if(v&&a.indexOf(v)<0)a.push(v)});return a.sort()}
   function fillSelect(id,label,k){
-    var cur=filt[k];
-    $(id).innerHTML='<option value="">'+label+'</option>'+uniq(k).map(function(v){return '<option'+(v===cur?' selected':'')+' value="'+esc(v)+'">'+esc(v)+'</option>'}).join('');
+    var cur=filt[k],vals=uniq(k);
+    if(ENUM[k]){vals=ENUM[k].concat(vals.filter(function(v){return ENUM[k].indexOf(v)<0}))}
+    $(id).innerHTML='<option value="">'+label+'</option>'+vals.map(function(v){return '<option'+(v===cur?' selected':'')+' value="'+esc(v)+'">'+esc(v)+'</option>'}).join('');
   }
   function renderFilters(){
     fillSelect('fReport','All reports','report');fillSelect('fCat','All issue categories','catB');
@@ -274,6 +286,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       var cls=(c.c?'c':'')+(c.wide?' wide':'')+((c.k==='eta'&&pastEta(r))?' pastdue':'');
       return '<td'+(cls.trim()?' class="'+cls.trim()+'"':'')+'>'+esc(txt)+'</td>';
     }
+    if(ENUM[c.k])return '<td><select class="cin" data-id="'+id+'" data-f="'+c.k+'" aria-label="'+lbl+'">'+enumOptions(c.k,v)+'</select></td>';
     if(c.d)return '<td class="c"><input type="date" class="cin" data-id="'+id+'" data-f="'+c.k+'" value="'+esc(isIso(v)?v:'')+'" aria-label="'+lbl+'">'+(v&&!isIso(v)?'<div class="small">'+esc(v)+'</div>':'')+'</td>';
     if(c.wide)return '<td class="wide"><textarea class="cin" maxlength="2000" data-id="'+id+'" data-f="'+c.k+'" aria-label="'+lbl+'">'+esc(v)+'</textarea></td>';
     return '<td><input type="text" class="cin" maxlength="200" data-id="'+id+'" data-f="'+c.k+'"'+(LIST_ID[c.k]?' list="'+LIST_ID[c.k]+'"':'')+' value="'+esc(v)+'" aria-label="'+lbl+'"></td>';
@@ -353,7 +366,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
           if(k&&!(k in idx))idx[k]=j;
         });
         var maxSl=items.reduce(function(a,r){return Math.max(a,+r.sl||0)},0);
-        var jobs=[];
+        var jobs=[],badVals={};
         rows.slice(hi+1).forEach(function(row){
           var d={};
           COLS.forEach(function(c){
@@ -361,6 +374,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
             d[c.k]=c.k==='sl'?(parseInt(v,10)||0):(c.d?dateVal(v):String(v==null?'':v).trim());
           });
           if(!d.issue&&!d.report)return;
+          Object.keys(ENUM).forEach(function(k){var cv=canon(k,d[k]);if(cv)d[k]=cv;else if(d[k])badVals[HEAD[k]+': '+d[k]]=1});
           if(!d.sl)d.sl=++maxSl;
           var ex=items.find(function(x){return +x.sl===d.sl});
           var changes=[];
@@ -371,8 +385,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
         var nNew=jobs.filter(function(j){return j.isNew}).length;
         var nChg=jobs.filter(function(j){return !j.isNew&&j.changes.length}).length;
         var nSame=jobs.length-nNew-nChg;
+        var bad=Object.keys(badVals);
         pendingImport=jobs;
-        $('impBody').innerHTML='<p>'+jobs.length+' feedback rows found in the file.</p><ul><li>'+nNew+' new</li><li>'+nChg+' existing items with changes</li><li>'+nSame+' unchanged</li></ul><p class="small">Items are matched by Sl No. Values in the file replace edits made on this page for the same fields. Each change is recorded in the audit trail. Nothing is deleted.</p>';
+        $('impBody').innerHTML='<p>'+jobs.length+' feedback rows found in the file.</p><ul><li>'+nNew+' new</li><li>'+nChg+' existing items with changes</li><li>'+nSame+' unchanged</li></ul>'+(bad.length?'<p class="small"><b>'+bad.length+' value(s) are not in the allowed lists</b> (for example '+esc(bad.slice(0,4).join('; '))+'). They will be imported as written but will not be counted as open feedback.</p>':'')+'<p class="small">Items are matched by Sl No. Values in the file replace edits made on this page for the same fields. Each change is recorded in the audit trail. Nothing is deleted.</p>';
         $('impGo').disabled=(nNew+nChg)===0;
         $('impDlg').showModal();
       }catch(err){toast('Could not read this file')}
