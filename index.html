@@ -99,6 +99,9 @@ table.au th{position:sticky;top:0;background:var(--soft-done)}
 .subbar .btn.primary{background:var(--g-bg);border-color:var(--g-bg);color:#fff}
 tr.dirty td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
 body{padding-bottom:70px}
+.fbc{font-size:13px;white-space:nowrap}
+.fbn{font-weight:600;font-variant-numeric:tabular-nums}
+.fbn.some{color:var(--late);font-weight:700}
 </style>
 </head>
 <body>
@@ -198,9 +201,9 @@ body{padding-bottom:70px}
   var STAGES=[{k:'dev',label:'Development'},{k:'tco',label:'TCO'},{k:'ba',label:'BA validation'},{k:'fb',label:'Feedback implementation'},{k:'so',label:'BA sign-off'},{k:'live',label:'BU live'}];
   var COLORS={'BU Live':'#0f6b57','BU Live WIP':'#3f9e86','Awaiting BA sign-off':'#2f8f78','Feedback WIP':'#6aae9a','BA Validation WIP':'#d9b25a','TCO WIP':'#c98a1b','Dev WIP':'#b3682a','TBS':'#9aa7a1'};
   var FIELD_LABEL={sl:'Sl No',model:'Model Name',status:'Status',tcoPlanned:'TCO Planned date',tcoActual:'TCO Actual Date',livePlanned:'BU Live Planned date',liveActual:'BU Live actual date',openFeedback:'Open Feedback count',comment:'Comment'};
-  var IMPORT_FIELDS=['sl','model','status','tcoPlanned','tcoActual','livePlanned','liveActual','openFeedback','comment'];
+  var IMPORT_FIELDS=['sl','model','status','tcoPlanned','tcoActual','livePlanned','liveActual','comment'];
 
-  var db=null,auth=null,user=null,reports=[],loaded=false,pendingRender=false,pendingImport=null,drafts={};
+  var db=null,auth=null,user=null,reports=[],loaded=false,pendingRender=false,pendingImport=null,drafts={},fbCounts=null;
   var filt={q:'',model:'',status:'',late:false};
 
   function $(id){return document.getElementById(id)}
@@ -217,6 +220,23 @@ body{padding-bottom:70px}
 
   function canEdit(){return !!user}
   function isAdmin(){return !!(user&&user.email&&user.email.toLowerCase()===ADMIN_EMAIL.toLowerCase())}
+
+  // ---------- open feedback counts (from the Feedback Tracker) ----------
+  // Open + Reopened items per report. BI and React both count as "BI issue"; Data counts as "Data Issue".
+  function fbKey(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,' ')}
+  function fbFor(r){return (fbCounts&&fbCounts[fbKey(r.name)])||{bi:0,data:0}}
+  function fbHtml(r){
+    if(!fbCounts)return '';
+    var c=fbFor(r);
+    return '<div>BI issue: <span class="fbn'+(c.bi?' some':'')+'">'+c.bi+'</span></div><div>Data Issue: <span class="fbn'+(c.data?' some':'')+'">'+c.data+'</span></div>';
+  }
+  function updateFbCells(){
+    var rows=$('rows').children;
+    for(var i=0;i<rows.length;i++){
+      var id=rows[i].getAttribute('data-rid'),r=reports.find(function(x){return x.id===id}),td=rows[i].querySelector('.fbc');
+      if(r&&td)td.innerHTML=fbHtml(r);
+    }
+  }
 
   // ---------- status rules ----------
   // Colour rule: the WIP stage is amber, earlier stages are green (stored as 1), later stages are blue.
@@ -239,6 +259,7 @@ body{padding-bottom:70px}
     if(!liveDone&&r.livePlanned){var e=diff(TODAY,r.livePlanned);if(e>0)out.push({lvl:'late',txt:'Go-live '+e+'d late'});else if(e>=-3)out.push({lvl:'soon',txt:e===0?'Go-live due today':'Go-live in '+(-e)+'d'})}
     return out;
   }
+  function fbText(r){var c=fbFor(r);return 'BI issue: '+c.bi+', Data Issue: '+c.data}
   function flagHtml(r){return flags(r).map(function(x){return '<div class="risk '+x.lvl+'">'+esc(x.txt)+'</div>'}).join('')}
   function isLate(r){return flags(r).some(function(x){return x.lvl==='late'})}
 
@@ -342,7 +363,7 @@ body{padding-bottom:70px}
         '<td class="c pctc">'+pct(r)+'%</td><td>'+stCell+'</td>'+
         '<td class="c">'+esc(fmtDash(r.tcoPlanned))+'</td>'+dateCell(r,'tcoActual',e)+
         '<td class="c">'+esc(fmtDash(r.livePlanned))+'</td>'+dateCell(r,'liveActual',e)+
-        '<td class="c">'+(+r.openFeedback||'')+'</td><td>'+cmt+'</td><td>'+last+'</td><td class="flagc">'+flagHtml(r)+'</td></tr>';
+        '<td class="fbc">'+fbHtml(r)+'</td><td>'+cmt+'</td><td>'+last+'</td><td class="flagc">'+flagHtml(r)+'</td></tr>';
     });
     $('rows').innerHTML=html;
     var msg=$('msg');
@@ -379,7 +400,7 @@ body{padding-bottom:70px}
     reports.slice().sort(function(a,b){return (+a.sl||0)-(+b.sl||0)}).forEach(function(r){
       var sv=r.status||'TBS',ss=stageStates(sv);
       var st=ss.map(function(x,i){return x==='done'?1:(i===0&&sv==='TBS'?0:'')});
-      rows.push([r.sl,r.name,r.model||''].concat(st,[pctOf(sv)/100,sv,fmtDash(r.tcoPlanned),fmtDash(r.tcoActual),fmtDash(r.livePlanned),fmtDash(r.liveActual),r.openFeedback||'',r.comment||'']));
+      rows.push([r.sl,r.name,r.model||''].concat(st,[pctOf(sv)/100,sv,fmtDash(r.tcoPlanned),fmtDash(r.tcoActual),fmtDash(r.livePlanned),fmtDash(r.liveActual),fbText(r),r.comment||'']));
     });
     try{writeXlsx('report-delivery-tracker.xlsx','Delivery tracker',rows,[6,18,18,12,6,14,22,12,9,12,22,16,16,18,18,18,30],'J');toast('Export ready')}catch(err){toast('Could not export')}
   }
@@ -531,6 +552,16 @@ body{padding-bottom:70px}
     firebase.initializeApp(FIREBASE_CONFIG);
     db=firebase.firestore();auth=firebase.auth();
     auth.onAuthStateChanged(function(u){user=u;if(!u)drafts={};setAuthUi();renderAll()});
+    db.collection('feedback').onSnapshot(function(snap){
+      var m={};
+      snap.docs.forEach(function(d){
+        var x=d.data(),st=norm(x.status);
+        if(st!=='open'&&st!=='reopened')return;
+        var cat=norm(x.catB),k=fbKey(x.report),o=m[k]||(m[k]={bi:0,data:0});
+        if(cat==='data')o.data++;else if(cat==='bi'||cat==='react')o.bi++;
+      });
+      fbCounts=m;updateFbCells();
+    },function(){});
     db.collection('reports').onSnapshot(function(snap){
       clearTimeout(timer);loaded=true;
       reports=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x}).sort(function(a,b){return (+a.sl||0)-(+b.sl||0)});
