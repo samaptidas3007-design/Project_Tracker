@@ -131,7 +131,12 @@ textarea.cin{width:290px;min-height:56px;resize:vertical}
     {k:'assignedTo',h:'Assigned to'},{k:'fixedOn',h:'Fixed on',d:1},{k:'closedOn',h:'Closed On',d:1}
   ];
   var FIELDS=COLS.filter(function(c){return c.k!=='sl'});
-  var LIST_ID={market:'dl-market',catA:'dl-catA',marketType:'dl-mtype',timeframe:'dl-time',catB:'dl-catB',subCategory:'dl-sub',priority:'dl-pri',status:'dl-status',assignedTo:'dl-asg'};
+  var LIST_ID={market:'dl-market',catA:'dl-catA',marketType:'dl-mtype',timeframe:'dl-time',subCategory:'dl-sub',assignedTo:'dl-asg'};
+  var ENUM={
+    catB:['BI','React','Data'],
+    priority:['P1','P2','P3'],
+    status:['Open','WIP','Fixed','Closed','Reopened','Deferred']
+  };
 
   var db=null,auth=null,user=null,items=[],reportNames=[],rows=[],saving=false;
 
@@ -147,6 +152,7 @@ textarea.cin{width:290px;min-height:56px;resize:vertical}
   function control(r,i,c){
     var v=r[c.k],lbl=esc(c.h)+' for row '+(i+1);
     if(c.k==='report')return '<select class="cin" data-i="'+i+'" data-f="report" aria-label="'+lbl+'">'+reportOptions(v)+'</select>';
+    if(ENUM[c.k])return '<select class="cin" data-i="'+i+'" data-f="'+c.k+'" aria-label="'+lbl+'"><option value="">Select</option>'+ENUM[c.k].map(function(o){return '<option'+(o===v?' selected':'')+' value="'+esc(o)+'">'+esc(o)+'</option>'}).join('')+'</select>';
     if(c.d)return '<input type="date" class="cin" data-i="'+i+'" data-f="'+c.k+'" value="'+esc(v)+'" aria-label="'+lbl+'">';
     if(c.area)return '<textarea class="cin" maxlength="2000" data-i="'+i+'" data-f="'+c.k+'" aria-label="'+lbl+'">'+esc(v)+'</textarea>';
     return '<input type="text" class="cin" maxlength="200" data-i="'+i+'" data-f="'+c.k+'"'+(LIST_ID[c.k]?' list="'+LIST_ID[c.k]+'"':'')+' value="'+esc(v)+'" aria-label="'+lbl+'">';
