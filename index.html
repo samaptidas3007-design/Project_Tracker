@@ -93,6 +93,7 @@ table.au th{position:sticky;top:0;background:var(--soft-done)}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 @media (max-width:640px){h1{font-size:24px}.stat b{font-size:28px}.count{margin-left:0;width:100%}}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .subbar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--bg);display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px 16px;z-index:40}
 .subbar[hidden]{display:none}
 .subbar .btn{background:transparent;color:var(--bg);border-color:var(--bg)}
@@ -117,6 +118,7 @@ body{padding-bottom:70px}
       <button class="btn primary" id="importBtn" hidden>Import Excel</button>
       <input type="file" id="importFile" accept=".xlsx,.xls,.csv" hidden>
       <button class="btn" id="auditBtn" hidden>Audit trail</button>
+      <button class="btn" id="loginBtn" hidden>Login history</button>
       <button class="btn" id="exportBtn">Export to Excel</button>
     </div>
   </header>
@@ -181,13 +183,28 @@ body{padding-bottom:70px}
     </div>
   </div>
 </dialog>
+<dialog id="loginDlg" aria-labelledby="loginTitle">
+  <div class="dlg">
+    <h2 id="loginTitle">Login history</h2>
+    <div class="dlgfoot" style="justify-content:flex-start">
+      <button class="btn" id="lgRecent" aria-pressed="true">Recent sign-ins</button>
+      <button class="btn" id="lgPeople" aria-pressed="false">By person</button>
+    </div>
+    <p class="small" id="loginSummary"></p>
+    <div class="auditwrap"><table class="au"><thead id="loginHead"></thead><tbody id="loginRows"></tbody></table></div>
+    <div class="dlgfoot">
+      <button class="btn" id="loginXls">Download as Excel</button>
+      <button class="btn primary" id="loginClose">Close</button>
+    </div>
+  </div>
+</dialog>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
 (function(){
   // ====== PASTE YOUR FIREBASE SETTINGS HERE ======
   var FIREBASE_CONFIG={
-     apiKey:"AIzaSyARbrIe254yD39gKOfGZ-63NGpv9Oxe-M0",
+    apiKey:"AIzaSyARbrIe254yD39gKOfGZ-63NGpv9Oxe-M0",
     authDomain:"project-tracker-5b55d.firebaseapp.com",
     projectId:"project-tracker-5b55d",
     appId:"1:761777463907:web:6017a52ddcbe0e7cfa0e56"
@@ -376,7 +393,7 @@ body{padding-bottom:70px}
   function renderAll(){renderStats();renderFilters();renderTable();updateBar()}
   function setAuthUi(){
     $('authBtn').textContent=user?'Sign out ('+(user.email||'')+')':'Sign in with Google';
-    $('importBtn').hidden=!isAdmin();$('auditBtn').hidden=!isAdmin();
+    $('importBtn').hidden=!isAdmin();$('auditBtn').hidden=!isAdmin();$('loginBtn').hidden=!isAdmin();
     $('note').textContent=user?'Change Status, TCO Actual Date, BU Live actual date or Comment, then click Submit changes to save them. Each submitted change is recorded with your email and the time.':'Anyone with this link can view. Sign in with Google to update Status, dates and comments.';
   }
 
@@ -504,6 +521,42 @@ body{padding-bottom:70px}
     writeXlsx('audit-trail.xlsx','Audit trail',rows,[20,30,18,22,20,20,10],null);
   }
 
+  // ---------- login history viewer (owner only) ----------
+  var loginData=[],loginMode='recent';
+  function loginPeople(){
+    var m={};
+    loginData.forEach(function(x){ // newest first, so the first record seen is the latest sign-in
+      var k=String(x.email||'').toLowerCase(),g=m[k];
+      if(!g)g=m[k]={email:x.email,name:x.name,last:x.loggedInAt,count:0};
+      g.count++;if(!g.name&&x.name)g.name=x.name;
+    });
+    return Object.keys(m).map(function(k){return m[k]});
+  }
+  function loginRowsData(){
+    if(loginMode==='recent')return {head:['When','Email','Name','Page'],rows:loginData.map(function(x){return [fmtTs(x.loggedInAt),x.email||'',x.name||'',x.page||'']})};
+    return {head:['Email','Name','Last sign-in','Sign-ins'],rows:loginPeople().map(function(g){return [g.email||'',g.name||'',fmtTs(g.last),g.count]})};
+  }
+  function renderLogins(){
+    var people=loginPeople(),d=loginRowsData();
+    $('loginSummary').textContent=loginData.length+' sign-ins from '+people.length+' '+(people.length===1?'person':'people')+' (latest 1000 shown).';
+    $('loginHead').innerHTML='<tr>'+d.head.map(function(h){return '<th>'+esc(h)+'</th>'}).join('')+'</tr>';
+    $('loginRows').innerHTML=d.rows.length?d.rows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+esc(c)+'</td>'}).join('')+'</tr>'}).join(''):'<tr><td colspan="'+d.head.length+'">No sign-ins recorded yet.</td></tr>';
+    $('lgRecent').setAttribute('aria-pressed',loginMode==='recent');
+    $('lgPeople').setAttribute('aria-pressed',loginMode==='people');
+  }
+  function openLogins(){
+    if(!isAdmin())return;
+    db.collection('logins').orderBy('loggedInAt','desc').limit(1000).get().then(function(snap){
+      loginData=snap.docs.map(function(d){return d.data()});
+      loginMode='recent';renderLogins();$('loginDlg').showModal();
+    }).catch(function(){toast('Could not load login history')});
+  }
+  function loginXls(){
+    if(!window.XLSX)return;
+    var d=loginRowsData();
+    writeXlsx(loginMode==='recent'?'sign-ins.xlsx':'sign-ins-by-person.xlsx','Sign-ins',[d.head].concat(d.rows),[22,32,24,18],null);
+  }
+
   // ---------- events ----------
   function onField(e){
     var t=e.target;
@@ -532,12 +585,32 @@ body{padding-bottom:70px}
   $('impCancel').addEventListener('click',function(){pendingImport=null;$('impDlg').close()});
   $('impGo').addEventListener('click',runImport);
   $('auditBtn').addEventListener('click',openAudit);
+  $('loginBtn').addEventListener('click',openLogins);
+  $('loginXls').addEventListener('click',loginXls);
+  $('loginClose').addEventListener('click',function(){$('loginDlg').close()});
+  $('lgRecent').addEventListener('click',function(){loginMode='recent';renderLogins()});
+  $('lgPeople').addEventListener('click',function(){loginMode='people';renderLogins()});
   $('auditXls').addEventListener('click',auditXls);
   $('auditClose').addEventListener('click',function(){$('auditDlg').close()});
 
   var td=new Date();
   $('today').textContent='Today is '+td.getDate()+' '+MON[td.getMonth()]+' '+td.getFullYear()+'.';
   setAuthUi();renderAll();
+
+  // ---------- sign-in log (one record per real Google sign-in; only the owner can read it) ----------
+  function logSignIn(u){
+    try{
+      var st=u.metadata&&u.metadata.lastSignInTime;if(!st||!db)return;
+      var key='trackerLastLogin:'+u.uid;
+      if(localStorage.getItem(key)===st)return;
+      localStorage.setItem(key,st);
+      db.collection('logins').add({
+        email:u.email||'',name:u.displayName||'',uid:u.uid,
+        page:(location.pathname.split('/').pop()||'index.html'),
+        loggedInAt:firebase.firestore.FieldValue.serverTimestamp()
+      }).catch(function(){try{localStorage.removeItem(key)}catch(e){}});
+    }catch(e){}
+  }
 
   // ---------- connect ----------
   var CONFIGURED=FIREBASE_CONFIG.apiKey&&FIREBASE_CONFIG.apiKey.indexOf('PASTE')!==0&&window.firebase;
@@ -551,7 +624,7 @@ body{padding-bottom:70px}
   try{
     firebase.initializeApp(FIREBASE_CONFIG);
     db=firebase.firestore();auth=firebase.auth();
-    auth.onAuthStateChanged(function(u){user=u;if(!u)drafts={};setAuthUi();renderAll()});
+    auth.onAuthStateChanged(function(u){user=u;if(!u)drafts={};if(u)logSignIn(u);setAuthUi();renderAll()});
     db.collection('feedback').onSnapshot(function(snap){
       var m={};
       snap.docs.forEach(function(d){
