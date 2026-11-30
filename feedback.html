@@ -14,18 +14,18 @@
 <style>
 :root{
   --bg:#f2f4f1; --surface:#fbfcfa; --ink:#14201c; --muted:#5b6a64; --line:#d9dfda;
-  --done:#0f6b57; --done-ink:#ffffff; --warn:#a96a0f; --late:#b3382c; --soft-done:#dcece6;
+  --done:#0f6b57; --done-ink:#ffffff; --warn:#a96a0f; --late:#b3382c; --soft-done:#dcece6; --g-bg:#2e9e6b;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#101714; --surface:#17211d; --ink:#e7eee9; --muted:#9aaba3; --line:#2a3832;
-    --done:#3fb596; --done-ink:#08110d; --warn:#e0a94a; --late:#ef7b6d; --soft-done:#173128;
+    --done:#3fb596; --done-ink:#08110d; --warn:#e0a94a; --late:#ef7b6d; --soft-done:#173128; --g-bg:#2c8a60;
     color-scheme: dark;
   }
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45;padding-bottom:70px}
 .wrap{max-width:1500px;margin:0 auto;padding:28px 20px 60px}
 header{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end;margin-bottom:26px}
 h1{font-size:30px;line-height:1.1;margin:0 0 6px;font-weight:700;letter-spacing:-.02em}
@@ -44,27 +44,39 @@ button{font:inherit;color:inherit}
 .stat b{display:block;font-size:34px;line-height:1;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .stat span{color:var(--muted);font-size:13px}
 .stat.late b{color:var(--late)}
-.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
-.filters input[type=search],.filters select{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);min-width:150px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.filters input[type=search],.filters select,.filters input[type=date]{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);min-width:150px}
+.filters input[type=date]{min-width:0}
+.rng{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13.5px}
 .count{margin-left:auto;color:var(--muted);font-size:13px}
 .tablewrap{overflow:auto;max-height:72vh;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
-table.xl{border-collapse:separate;border-spacing:0;width:100%;min-width:2400px;font-size:13.5px}
+table.xl{border-collapse:separate;border-spacing:0;width:100%;min-width:2700px;font-size:13.5px}
 table.xl th{position:sticky;top:0;z-index:1;background:var(--soft-done);color:var(--ink);border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center;vertical-align:middle;padding:8px;line-height:1.25;font-weight:600}
 table.xl td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top;white-space:nowrap}
 table.xl td.c{text-align:center;font-variant-numeric:tabular-nums}
 table.xl td.wide{white-space:normal;min-width:300px;max-width:420px}
 table.xl tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--line) 22%,transparent)}
+tr.dirty td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
 .pastdue{color:var(--late);font-weight:700}
+.cin{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:4px 6px;max-width:100%}
+.cin:hover{background:var(--surface)}
+input.cin[type=text]{width:150px}
+input.cin[type=date]{min-width:130px}
+textarea.cin{width:290px;min-height:52px;resize:vertical}
 .empty{padding:50px 20px;text-align:center;color:var(--muted)}
 .empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
 .note{color:var(--muted);font-size:13px;margin-top:16px}
 .small{font-size:12px;color:var(--muted)}
+.subbar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--bg);display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px 16px;z-index:40}
+.subbar[hidden]{display:none}
+.subbar .btn{background:transparent;color:var(--bg);border-color:var(--bg)}
+.subbar .btn.primary{background:var(--g-bg);border-color:var(--g-bg);color:#fff}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:0;width:min(520px,94vw)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 .dlg{padding:22px;display:grid;gap:14px}
 .dlg h2{margin:0;font-size:20px}
 .dlgfoot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 @media (max-width:640px){h1{font-size:24px}.stat b{font-size:28px}.count{margin-left:0;width:100%}}
@@ -82,7 +94,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       <button class="btn" id="authBtn">Sign in with Google</button>
       <button class="btn primary" id="importBtn" hidden>Import Excel</button>
       <input type="file" id="importFile" accept=".xlsx,.xls,.csv" hidden>
-      <button class="btn primary" id="addBtn">Add feedback</button>
+      <a class="btn primary" href="add-feedback.html">Add feedback</a>
       <button class="btn" id="exportBtn">Export to Excel</button>
     </div>
   </header>
@@ -91,10 +103,16 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 
   <div class="filters">
     <input type="search" id="q" placeholder="Search feedback" aria-label="Search feedback">
-    <select id="fReport" aria-label="Filter by report"></select>
-    <select id="fMarket" aria-label="Filter by market"></select>
+    <select id="fReport" aria-label="Filter by report name"></select>
+    <select id="fCat" aria-label="Filter by issue category"></select>
     <select id="fPriority" aria-label="Filter by priority"></select>
     <select id="fStatus" aria-label="Filter by status"></select>
+    <select id="fAssigned" aria-label="Filter by assigned to"></select>
+  </div>
+  <div class="filters">
+    <div class="rng"><span>Raised On</span><input type="date" id="rFrom" aria-label="Raised on from"><span>to</span><input type="date" id="rTo" aria-label="Raised on to"></div>
+    <div class="rng"><span>ETA</span><input type="date" id="eFrom" aria-label="ETA from"><span>to</span><input type="date" id="eTo" aria-label="ETA to"></div>
+    <button class="btn" id="clearBtn">Clear filters</button>
     <span class="count" id="count"></span>
   </div>
 
@@ -106,6 +124,13 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <div class="empty" id="msg">Loading feedback…</div>
   </div>
   <p class="note" id="note"></p>
+  <div id="lists" hidden></div>
+</div>
+
+<div class="subbar" id="subbar" hidden>
+  <span id="subText"></span>
+  <button class="btn" id="discardBtn">Discard changes</button>
+  <button class="btn primary" id="submitBtn">Submit changes</button>
 </div>
 
 <dialog id="impDlg" aria-labelledby="impTitle">
@@ -133,20 +158,25 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   var ADMIN_EMAIL='samapti.das3007@gmail.com';
   // ===============================================================================
 
-  // Columns in the order of your Feedback Tracker sheet. "Category" appears twice in your sheet,
-  // so the first one is stored as catA and the second as catB.
+  // Columns in the order of your Feedback Tracker sheet. The sheet's first "Category" is stored as catA,
+  // the second one (now called Issue Category) as catB.
   var COLS=[
     {k:'sl',h:'Sl No',c:1},{k:'report',h:'Report name'},{k:'market',h:'Market'},{k:'catA',h:'Category'},
     {k:'marketType',h:'Market Type'},{k:'timeframe',h:'Timeframe'},{k:'issue',h:'Issue Description',wide:1},
-    {k:'catB',h:'Category'},{k:'subCategory',h:'Sub category'},{k:'priority',h:'Priority'},
+    {k:'catB',h:'Issue Category'},{k:'subCategory',h:'Sub category'},{k:'priority',h:'Priority'},
     {k:'raisedOn',h:'Raised On',d:1,c:1},{k:'raisedBy',h:'Raised By'},{k:'status',h:'Status'},
     {k:'baComment',h:'BA Comment',wide:1},{k:'devComment',h:'Dev Comment',wide:1},{k:'eta',h:'ETA',d:1,c:1},
     {k:'assignedTo',h:'Assigned to'},{k:'fixedOn',h:'Fixed on',d:1,c:1},{k:'closedOn',h:'Closed On',d:1,c:1}
   ];
-  var ALIAS={slno:'sl',reportname:'report',market:'market',markettype:'marketType',timeframe:'timeframe',issuedescription:'issue',subcategory:'subCategory',priority:'priority',raisedon:'raisedOn',raisedby:'raisedBy',status:'status',bacomment:'baComment',devcomment:'devComment',eta:'eta',assignedto:'assignedTo',fixedon:'fixedOn',closedon:'closedOn'};
+  var HEAD={};COLS.forEach(function(c){HEAD[c.k]=c.h});
+  var ALIAS={slno:'sl',reportname:'report',market:'market',markettype:'marketType',timeframe:'timeframe',issuedescription:'issue',issuecategory:'catB',subcategory:'subCategory',priority:'priority',raisedon:'raisedOn',raisedby:'raisedBy',status:'status',bacomment:'baComment',devcomment:'devComment',eta:'eta',assignedto:'assignedTo',fixedon:'fixedOn',closedon:'closedOn'};
+  // Columns anyone signed in can change (saved only when they click Submit changes)
+  var EDIT={catB:1,subCategory:1,priority:1,status:1,baComment:1,devComment:1,eta:1,assignedTo:1,fixedOn:1,closedOn:1};
+  var LIST_ID={catB:'dl-catB',subCategory:'dl-sub',priority:'dl-pri',status:'dl-status',assignedTo:'dl-asg'};
+  var NOBLANK={catB:'Issue Category',priority:'Priority',status:'Status'};
 
-  var db=null,auth=null,user=null,items=[],loaded=false,pendingImport=null;
-  var filt={q:'',report:'',market:'',priority:'',status:''};
+  var db=null,auth=null,user=null,items=[],loaded=false,pendingImport=null,pendingRender=false,drafts={};
+  var filt={q:'',report:'',catB:'',priority:'',status:'',assignedTo:'',rFrom:'',rTo:'',eFrom:'',eTo:''};
 
   function $(id){return document.getElementById(id)}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -156,20 +186,65 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   var TODAY=iso(new Date());
   function isIso(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||'')}
   function fmtDate(s){if(!s)return '';if(!isIso(s))return s;var p=s.split('-');return (+p[2])+'-'+MON[+p[1]-1]+'-'+p[0]}
-  function toast(t){var el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){el.classList.remove('show')},2600)}
+  function toast(t){var el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){el.classList.remove('show')},2800)}
+  function canEdit(){return !!user}
   function isAdmin(){return !!(user&&user.email&&user.email.toLowerCase()===ADMIN_EMAIL.toLowerCase())}
-
+  function savedVal(r,k){return r[k]==null?'':String(r[k])}
+  function val(r,k){var d=drafts[r.id];return d&&(k in d)?d[k]:savedVal(r,k)}
   function isClosed(r){return !!r.closedOn||/^closed$/i.test(String(r.status||'').trim())}
   function pastEta(r){return !isClosed(r)&&isIso(r.eta)&&r.eta<TODAY}
+  function auditName(r){return 'Feedback #'+r.sl+(r.report?' ('+r.report+')':'')}
+  function isDateKey(k){return COLS.some(function(c){return c.k===k&&c.d})}
+
+  // ---------- drafts ----------
+  function setDraft(id,k,v){
+    var r=items.find(function(x){return x.id===id});if(!r)return;
+    var d=drafts[id]||(drafts[id]={});
+    if(v===savedVal(r,k))delete d[k];else d[k]=v;
+    if(!Object.keys(d).length)delete drafts[id];
+  }
+  function draftCounts(){var n=0,m=0;Object.keys(drafts).forEach(function(id){m++;n+=Object.keys(drafts[id]).length});return {n:n,m:m}}
+  function updateBar(){var c=draftCounts();$('subbar').hidden=!c.n;$('subText').textContent=c.n+' unsaved change'+(c.n===1?'':'s')+' in '+c.m+' item'+(c.m===1?'':'s')+'. Nothing is saved until you submit.'}
+  function discard(){drafts={};renderAll()}
+  function submitChanges(){
+    if(!user||!db)return;
+    var ids=Object.keys(drafts);if(!ids.length)return;
+    for(var a=0;a<ids.length;a++){
+      var dd=drafts[ids[a]];
+      for(var k in NOBLANK){if((k in dd)&&!String(dd[k]).trim()){toast(NOBLANK[k]+' cannot be blank');return}}
+    }
+    var ts=firebase.firestore.FieldValue.serverTimestamp(),by=user.email,sid='s'+Date.now(),ops=[],total=0;
+    ids.forEach(function(id){
+      var r=items.find(function(x){return x.id===id});if(!r)return;
+      var d=drafts[id],fields=Object.keys(d),upd={};
+      fields.forEach(function(f){
+        var nv=isDateKey(f)?d[f]:String(d[f]).trim();
+        upd[f]=nv;total++;
+        var au={area:'feedback',reportId:id,reportName:auditName(r),field:HEAD[f]||f,oldValue:savedVal(r,f),newValue:nv,modifiedBy:by,modifiedAt:ts,action:'edit',submissionId:sid};
+        ops.push(function(b){b.set(db.collection('audit').doc(),au)});
+      });
+      upd.modifiedBy=by;upd.modifiedAt=ts;upd.lastField=fields.join(', ');
+      ops.push(function(b){b.update(db.collection('feedback').doc(id),upd)});
+    });
+    $('submitBtn').disabled=true;
+    var p=Promise.resolve();
+    for(var i=0;i<ops.length;i+=400){(function(chunk){p=p.then(function(){var b=db.batch();chunk.forEach(function(f){f(b)});return b.commit()})})(ops.slice(i,i+400))}
+    p.then(function(){drafts={};toast('Submitted '+total+' change'+(total===1?'':'s'));renderAll()})
+     .catch(function(e){toast(e&&e.code==='permission-denied'?'You do not have permission to submit':'Could not submit. Your changes are still here. Try again.')})
+     .then(function(){$('submitBtn').disabled=false});
+  }
 
   // ---------- render ----------
   function filtered(){
     return items.filter(function(r){
       if(filt.q){var hay=COLS.map(function(c){return r[c.k]==null?'':r[c.k]}).join(' ').toLowerCase();if(hay.indexOf(filt.q.toLowerCase())<0)return false}
       if(filt.report&&r.report!==filt.report)return false;
-      if(filt.market&&r.market!==filt.market)return false;
+      if(filt.catB&&r.catB!==filt.catB)return false;
       if(filt.priority&&r.priority!==filt.priority)return false;
       if(filt.status&&r.status!==filt.status)return false;
+      if(filt.assignedTo&&r.assignedTo!==filt.assignedTo)return false;
+      if(filt.rFrom||filt.rTo){if(!isIso(r.raisedOn))return false;if(filt.rFrom&&r.raisedOn<filt.rFrom)return false;if(filt.rTo&&r.raisedOn>filt.rTo)return false}
+      if(filt.eFrom||filt.eTo){if(!isIso(r.eta))return false;if(filt.eFrom&&r.eta<filt.eFrom)return false;if(filt.eTo&&r.eta>filt.eTo)return false}
       return true;
     });
   }
@@ -178,40 +253,50 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     var cur=filt[k];
     $(id).innerHTML='<option value="">'+label+'</option>'+uniq(k).map(function(v){return '<option'+(v===cur?' selected':'')+' value="'+esc(v)+'">'+esc(v)+'</option>'}).join('');
   }
+  function renderFilters(){
+    fillSelect('fReport','All reports','report');fillSelect('fCat','All issue categories','catB');
+    fillSelect('fPriority','All priorities','priority');fillSelect('fStatus','All statuses','status');
+    fillSelect('fAssigned','Anyone assigned','assignedTo');
+  }
+  function renderLists(){
+    $('lists').innerHTML=Object.keys(LIST_ID).map(function(k){return '<datalist id="'+LIST_ID[k]+'">'+uniq(k).map(function(v){return '<option value="'+esc(v)+'">'}).join('')+'</datalist>'}).join('');
+  }
   function renderStats(){
     var total=items.length,closed=items.filter(isClosed).length,open=total-closed,pe=items.filter(pastEta).length;
     var reports=uniq('report').length;
     function s(n,l,c){return '<div class="stat '+(c||'')+'"><b>'+n+'</b><span>'+l+'</span></div>'}
     $('stats').innerHTML=s(total,'Feedback items')+s(open,'Open')+s(closed,'Closed')+s(pe,'Past ETA','late')+s(reports,'Reports with feedback');
   }
+  function cellHtml(r,c,e){
+    var v=val(r,c.k),id=esc(r.id),lbl=esc(c.h)+' for feedback '+esc(r.sl);
+    if(!e||!EDIT[c.k]){
+      var txt=c.d?fmtDate(v):v;
+      var cls=(c.c?'c':'')+(c.wide?' wide':'')+((c.k==='eta'&&pastEta(r))?' pastdue':'');
+      return '<td'+(cls.trim()?' class="'+cls.trim()+'"':'')+'>'+esc(txt)+'</td>';
+    }
+    if(c.d)return '<td class="c"><input type="date" class="cin" data-id="'+id+'" data-f="'+c.k+'" value="'+esc(isIso(v)?v:'')+'" aria-label="'+lbl+'">'+(v&&!isIso(v)?'<div class="small">'+esc(v)+'</div>':'')+'</td>';
+    if(c.wide)return '<td class="wide"><textarea class="cin" maxlength="2000" data-id="'+id+'" data-f="'+c.k+'" aria-label="'+lbl+'">'+esc(v)+'</textarea></td>';
+    return '<td><input type="text" class="cin" maxlength="200" data-id="'+id+'" data-f="'+c.k+'"'+(LIST_ID[c.k]?' list="'+LIST_ID[c.k]+'"':'')+' value="'+esc(v)+'" aria-label="'+lbl+'"></td>';
+  }
   function renderTable(){
-    var list=filtered(),html='';
+    pendingRender=false;
+    var list=filtered(),e=canEdit(),html='';
     list.forEach(function(r){
-      html+='<tr>'+COLS.map(function(c){
-        var v=r[c.k];
-        var txt=c.d?fmtDate(v):(v==null?'':v);
-        var cls=(c.c?'c':'')+(c.wide?' wide':'')+((c.k==='eta'&&pastEta(r))?' pastdue':'');
-        return '<td'+(cls.trim()?' class="'+cls.trim()+'"':'')+'>'+esc(txt)+'</td>';
-      }).join('')+'</tr>';
+      html+='<tr data-rid="'+esc(r.id)+'"'+(drafts[r.id]?' class="dirty"':'')+'>'+COLS.map(function(c){return cellHtml(r,c,e)}).join('')+'</tr>';
     });
     $('rows').innerHTML=html;
     var msg=$('msg');
     if(!loaded){msg.style.display='block';msg.innerHTML='Loading feedback…'}
-    else if(!items.length){msg.style.display='block';msg.innerHTML='<b>No feedback yet</b>'+(isAdmin()?'Click Import Excel to load the feedback list.':'The feedback list has not been loaded yet.')}
-    else if(!list.length){msg.style.display='block';msg.innerHTML='<b>No feedback matches these filters</b>Clear the search or filters to see everything.'}
+    else if(!items.length){msg.style.display='block';msg.innerHTML='<b>No feedback yet</b>'+(isAdmin()?'Click Import Excel to load the feedback list, or use Add feedback.':'Use Add feedback to raise the first item.')}
+    else if(!list.length){msg.style.display='block';msg.innerHTML='<b>No feedback matches these filters</b>Clear the filters to see everything.'}
     else msg.style.display='none';
     $('count').textContent=loaded?('Showing '+list.length+' of '+items.length):'';
   }
-  function renderAll(){
-    renderStats();
-    fillSelect('fReport','All reports','report');fillSelect('fMarket','All markets','market');
-    fillSelect('fPriority','All priorities','priority');fillSelect('fStatus','All statuses','status');
-    renderTable();
-  }
+  function renderAll(){renderStats();renderLists();renderFilters();renderTable();updateBar()}
   function setAuthUi(){
     $('authBtn').textContent=user?'Sign out ('+(user.email||'')+')':'Sign in with Google';
     $('importBtn').hidden=!isAdmin();
-    $('note').textContent='Anyone with this link can view and export the feedback list. Only the owner can import.';
+    $('note').textContent=user?'Change Issue Category, Sub category, Priority, Status, comments, ETA, Assigned to, Fixed on or Closed On, then click Submit changes. Each submitted change is recorded with your email and the time.':'Anyone with this link can view and export. Sign in with Google to update feedback.';
   }
 
   // ---------- export ----------
@@ -248,7 +333,6 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     if(m2)return m2[3]+'-'+pad(+m2[2])+'-'+pad(+m2[1]);
     return '';
   }
-  // Dates become yyyy-mm-dd. Text such as "TBD" is kept as written.
   function dateVal(v){var d=toIso(v);if(d)return d;return (v==null?'':String(v)).trim()}
 
   function readImport(file){
@@ -279,16 +363,16 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
           if(!d.issue&&!d.report)return;
           if(!d.sl)d.sl=++maxSl;
           var ex=items.find(function(x){return +x.sl===d.sl});
-          var changed=false;
-          if(ex){COLS.forEach(function(c){var a=ex[c.k]==null?'':String(ex[c.k]);if(a!==String(d[c.k]))changed=true})}
-          jobs.push({id:ex?ex.id:'f'+d.sl,isNew:!ex,changed:changed,data:d});
+          var changes=[];
+          if(ex){COLS.forEach(function(c){if(c.k==='sl')return;var a=savedVal(ex,c.k),b=String(d[c.k]);if(a!==b)changes.push({field:c.k,oldValue:a,newValue:b})})}
+          jobs.push({id:ex?ex.id:'f'+d.sl,isNew:!ex,changes:changes,data:d});
         });
         if(!jobs.length){toast('No feedback rows found in the file');return}
         var nNew=jobs.filter(function(j){return j.isNew}).length;
-        var nChg=jobs.filter(function(j){return !j.isNew&&j.changed}).length;
+        var nChg=jobs.filter(function(j){return !j.isNew&&j.changes.length}).length;
         var nSame=jobs.length-nNew-nChg;
         pendingImport=jobs;
-        $('impBody').innerHTML='<p>'+jobs.length+' feedback rows found in the file.</p><ul><li>'+nNew+' new</li><li>'+nChg+' existing items with changes</li><li>'+nSame+' unchanged</li></ul><p class="small">Items are matched by Sl No. Existing items are replaced by the values in the file. Nothing is deleted.</p>';
+        $('impBody').innerHTML='<p>'+jobs.length+' feedback rows found in the file.</p><ul><li>'+nNew+' new</li><li>'+nChg+' existing items with changes</li><li>'+nSame+' unchanged</li></ul><p class="small">Items are matched by Sl No. Values in the file replace edits made on this page for the same fields. Each change is recorded in the audit trail. Nothing is deleted.</p>';
         $('impGo').disabled=(nNew+nChg)===0;
         $('impDlg').showModal();
       }catch(err){toast('Could not read this file')}
@@ -297,12 +381,17 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   }
   function runImport(){
     var jobs=pendingImport;if(!jobs||!isAdmin())return;
-    var ts=firebase.firestore.FieldValue.serverTimestamp(),by=user.email,ops=[];
+    var ts=firebase.firestore.FieldValue.serverTimestamp(),by=user.email,sid='s'+Date.now(),ops=[];
     jobs.forEach(function(j){
-      if(!j.isNew&&!j.changed)return;
+      if(!j.isNew&&!j.changes.length)return;
       var d={};Object.keys(j.data).forEach(function(k){d[k]=j.data[k]});
-      d.modifiedBy=by;d.modifiedAt=ts;
+      d.modifiedBy=by;d.modifiedAt=ts;d.lastField='import';
+      if(j.isNew){d.createdBy=by;d.createdAt=ts}
       ops.push(function(b){b.set(db.collection('feedback').doc(j.id),d,{merge:true})});
+      var base={area:'feedback',reportId:j.id,reportName:auditName(j.data),modifiedBy:by,modifiedAt:ts,action:'import',submissionId:sid};
+      function au(field,o,n){var a={};Object.keys(base).forEach(function(k){a[k]=base[k]});a.field=field;a.oldValue=o;a.newValue=n;return a}
+      if(j.isNew)ops.push(function(b){b.set(db.collection('audit').doc(),au('(new feedback)','',''))});
+      else j.changes.forEach(function(c){ops.push(function(b){b.set(db.collection('audit').doc(),au(HEAD[c.field]||c.field,c.oldValue,c.newValue))})});
     });
     $('impGo').disabled=true;
     var p=Promise.resolve();
@@ -313,12 +402,30 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 
   // ---------- events ----------
   $('head').innerHTML=COLS.map(function(c){return '<th>'+esc(c.h)+'</th>'}).join('');
+  function onField(e){
+    var t=e.target;
+    if(!t||!t.classList||!t.classList.contains('cin')||!t.getAttribute('data-f'))return;
+    var id=t.getAttribute('data-id');
+    setDraft(id,t.getAttribute('data-f'),t.value);
+    var tr=t.closest('tr');if(tr)tr.classList.toggle('dirty',!!drafts[id]);
+    updateBar();
+  }
+  document.addEventListener('input',onField);
+  document.addEventListener('change',onField);
+  document.addEventListener('focusout',function(e){if(pendingRender&&e.target&&e.target.classList&&e.target.classList.contains('cin'))setTimeout(renderTable,0)});
+  window.addEventListener('beforeunload',function(e){if(draftCounts().n){e.preventDefault();e.returnValue=''}});
+  $('submitBtn').addEventListener('click',submitChanges);
+  $('discardBtn').addEventListener('click',discard);
   $('q').addEventListener('input',function(e){filt.q=e.target.value;renderTable()});
-  [['fReport','report'],['fMarket','market'],['fPriority','priority'],['fStatus','status']].forEach(function(p){
+  [['fReport','report'],['fCat','catB'],['fPriority','priority'],['fStatus','status'],['fAssigned','assignedTo'],['rFrom','rFrom'],['rTo','rTo'],['eFrom','eFrom'],['eTo','eTo']].forEach(function(p){
     $(p[0]).addEventListener('change',function(e){filt[p[1]]=e.target.value;renderTable()});
   });
+  $('clearBtn').addEventListener('click',function(){
+    Object.keys(filt).forEach(function(k){filt[k]=''});
+    $('q').value='';['rFrom','rTo','eFrom','eTo'].forEach(function(id){$(id).value=''});
+    renderAll();
+  });
   $('exportBtn').addEventListener('click',exportXlsx);
-  $('addBtn').addEventListener('click',function(){toast('Adding feedback will be available soon')});
   $('importBtn').addEventListener('click',function(){$('importFile').click()});
   $('importFile').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];readImport(f);e.target.value=''});
   $('impCancel').addEventListener('click',function(){pendingImport=null;$('impDlg').close()});
@@ -340,11 +447,13 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   try{
     firebase.initializeApp(FIREBASE_CONFIG);
     db=firebase.firestore();auth=firebase.auth();
-    auth.onAuthStateChanged(function(u){user=u;setAuthUi();renderTable()});
+    auth.onAuthStateChanged(function(u){user=u;if(!u)drafts={};setAuthUi();renderAll()});
     db.collection('feedback').onSnapshot(function(snap){
       clearTimeout(timer);loaded=true;
       items=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x}).sort(function(a,b){return (+a.sl||0)-(+b.sl||0)});
-      renderAll();
+      renderStats();renderLists();renderFilters();
+      var ae=document.activeElement;
+      if(ae&&ae.classList&&ae.classList.contains('cin')){pendingRender=true}else{renderTable()}
     },function(){clearTimeout(timer);loaded=true;$('msg').style.display='block';$('msg').innerHTML='<b>Could not load feedback</b>Reload the page. If it keeps happening, check the Firestore rules allow reading.'});
   }catch(err){clearTimeout(timer);loaded=true;$('msg').style.display='block';$('msg').innerHTML='<b>Could not connect</b>Check the Firebase settings in this file.'}
 
