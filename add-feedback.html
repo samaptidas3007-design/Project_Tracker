@@ -115,7 +115,7 @@ textarea.cin{width:290px;min-height:56px;resize:vertical}
 (function(){
   // ====== PASTE YOUR FIREBASE SETTINGS HERE (same values as in index.html) ======
   var FIREBASE_CONFIG={
-     apiKey:"AIzaSyARbrIe254yD39gKOfGZ-63NGpv9Oxe-M0",
+    apiKey:"AIzaSyARbrIe254yD39gKOfGZ-63NGpv9Oxe-M0",
     authDomain:"project-tracker-5b55d.firebaseapp.com",
     projectId:"project-tracker-5b55d",
     appId:"1:761777463907:web:6017a52ddcbe0e7cfa0e56"
@@ -259,6 +259,21 @@ textarea.cin{width:290px;min-height:56px;resize:vertical}
 
   rows=[blankRow()];renderGrid();showState();
 
+  // ---------- sign-in log (one record per real Google sign-in; only the owner can read it) ----------
+  function logSignIn(u){
+    try{
+      var st=u.metadata&&u.metadata.lastSignInTime;if(!st||!db)return;
+      var key='trackerLastLogin:'+u.uid;
+      if(localStorage.getItem(key)===st)return;
+      localStorage.setItem(key,st);
+      db.collection('logins').add({
+        email:u.email||'',name:u.displayName||'',uid:u.uid,
+        page:(location.pathname.split('/').pop()||'index.html'),
+        loggedInAt:firebase.firestore.FieldValue.serverTimestamp()
+      }).catch(function(){try{localStorage.removeItem(key)}catch(e){}});
+    }catch(e){}
+  }
+
   // ---------- connect ----------
   var CONFIGURED=FIREBASE_CONFIG.apiKey&&FIREBASE_CONFIG.apiKey.indexOf('PASTE')!==0&&window.firebase;
   if(!CONFIGURED){
@@ -269,7 +284,7 @@ textarea.cin{width:290px;min-height:56px;resize:vertical}
   try{
     firebase.initializeApp(FIREBASE_CONFIG);
     db=firebase.firestore();auth=firebase.auth();
-    auth.onAuthStateChanged(function(u){user=u;showState()});
+    auth.onAuthStateChanged(function(u){user=u;if(u)logSignIn(u);showState()});
     db.collection('feedback').onSnapshot(function(snap){
       items=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});
       renderLists();
